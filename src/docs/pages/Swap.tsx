@@ -4,27 +4,31 @@ export function Swap() {
   return (
     <>
       <Lead>
-        The Swap page trades USDC, EURC and cirBTC through the liquidity available on Arc, and swaps USDC with rUSDC
-        directly against the pool.
+        The Swap page is a Circle App Kit swap. It trades USDC, EURC and cirBTC on Arc Testnet through the liquidity
+        App Kit finds, with a live quote, a minimum received and slippage control. Your own wallet signs the swap.
       </Lead>
 
-      <H2>Two kinds of swap</H2>
+      <Callout title="Looking for rUSDC?">
+        rUSDC is not an App Kit token, so it is not on this page. Get it by staking USDC on the Stake page and turn it
+        back into USDC on the Withdrawals page, both at the pool price.
+      </Callout>
+
+      <H2>Supported tokens</H2>
       <Table
-        head={['Pair', 'How it is routed', 'Price']}
+        head={['Token', 'Notes']}
         rows={[
-          ['USDC, EURC, cirBTC between each other', 'Circle App Kit finds a route through an aggregator and DEX pools on Arc.', 'Live quote with a minimum received'],
-          ['USDC to rUSDC', 'The pool contract mints rUSDC. Same as staking.', 'The pool entry price'],
-          ['rUSDC to USDC', 'The pool contract redeems rUSDC. Same as withdrawing.', 'The pool exit price'],
-          ['rUSDC with EURC or cirBTC', 'Not offered. rUSDC pairs with USDC only.', 'None'],
+          ['USDC', 'Also the gas token on Arc, so a wallet always keeps a little back for fees.'],
+          ['EURC', 'Euro stablecoin from Circle.'],
+          ['cirBTC', 'Circle bitcoin token. Testnet liquidity is thin; see the warning below.'],
         ]}
       />
 
-      <H2>Market swaps</H2>
+      <H2>How a swap works</H2>
       <H3>Quotes</H3>
       <p>
         Connect your wallet, pick the two tokens and type an amount. About half a second after you stop typing the page
         asks for a quote. It shows the amount you will get, the rate, the minimum you will receive after slippage, the
-        provider fee, the gas estimate and the route, including the provider and each pool used.
+        provider fee, the gas estimate and the route, naming Circle App Kit as the router and each pool used.
       </p>
       <p>
         Nothing is sent until you press Swap. The quote is only an estimate, so the rate can move before your
@@ -37,9 +41,10 @@ export function Swap() {
       </p>
       <H3>Who executes the swap</H3>
       <p>
-        Your own wallet signs and sends it. ArcPool never holds your tokens. Market swaps run through a third-party
-        aggregator that can change from route to route, so you are subject to its terms. The page names the provider
-        in the route details.
+        Your own wallet signs and sends it. ArcPool never holds your tokens. Circle App Kit picks the route for each
+        swap, and the pools behind it can come from a third-party provider that changes from route to route. You
+        cannot choose the provider; the note at the bottom of the card names the one currently in use, and its terms
+        apply.
       </p>
 
       <H3>Routing when one pool is not enough</H3>
@@ -62,29 +67,28 @@ export function Swap() {
 
       <H2>Price check</H2>
       <p>
-        For every market quote the page also asks for the quote in the opposite direction, for exactly the amount you
-        would receive, and compares what comes back with what you paid.
+        Every quote is compared with the reference price Circle App Kit publishes for the token pair (USD prices for
+        USDC and EURC). The page shows how far the quote is from it.
       </p>
       <Table
-        head={['Round trip returns', 'What the page shows']}
+        head={['Quote versus reference', 'What the page shows']}
         rows={[
-          ['Within 2% of what you paid', 'A green check: price check passed.'],
-          ['More than 2% less', 'A warning about a wide spread. Try a smaller amount.'],
-          ['More than 2% more', 'A notice that the pool prices the pair inconsistently, so the rate is not a market price.'],
+          ['Within 2%', 'A green check: price check passed.'],
+          ['More than 2% better', 'A notice that the pool is priced away from the reference rate, so the rate is not a market price and can move.'],
+          ['More than 2% worse', 'A warning that you would receive less than the reference price.'],
+          ['More than 5% worse', 'The Swap button is disabled ("Price too far below market"). Try a smaller amount or wait.'],
         ]}
       />
+      <p>
+        cirBTC has no reference price in App Kit. For pairs with cirBTC the page falls back to a round trip: it quotes
+        the opposite swap for the amount you would receive and flags a gap of more than 2% from what you paid.
+      </p>
       <Callout tone="warn" title="Testnet pools are shallow and can be mispriced">
-        When this feature was added, swapping USDC to EURC and straight back on the testnet pool returned about 68% more
-        than was put in, and the cirBTC pool only filled buying orders of roughly 0.5 to 10 USDC per swap. Treat testnet rates as test
+        When this feature was added, the USDC to EURC quote was about 50% above the App Kit reference rate (1 USDC ≈ 0.91 EURC)
+        and swapping straight back returned about 68% more than was put in, and the cirBTC pool only filled buying orders of roughly 0.5 to 10 USDC per swap. Treat testnet rates as test
         data, never as a market price. When no route exists the page says so instead of guessing.
       </Callout>
 
-      <H2>Pool swaps</H2>
-      <p>
-        Choosing USDC and rUSDC makes Swap behave like the Stake and Withdrawals pages, in one card with a flip button.
-        There is no slippage because the price is set by the contract at the moment the transaction runs, and the card
-        shows the same preview as the staking form.
-      </p>
     </>
   )
 }

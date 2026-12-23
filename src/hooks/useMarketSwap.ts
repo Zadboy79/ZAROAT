@@ -8,7 +8,7 @@ import { Amount } from '@/onchain-money'
 import { parseOnchainError } from '@/lib/format'
 import { getKit } from '@/lib/kit'
 import { MAX_SPLITS, isNoRouteError, multiplyAmount, splitAmount, type FallbackPlan } from '@/lib/swapPlan'
-import { tokenBySymbol, type SwapToken } from '@/lib/tokens'
+import { APPKIT_TOKENS, tokenBySymbol, type SwapSymbol, type SwapToken } from '@/lib/tokens'
 
 const SWAP_CHAIN = 'Arc_Testnet'
 
@@ -152,11 +152,35 @@ export function useFallbackPlan({ from, to, amountIn, slippageBps, enabled }: Fa
   }
 }
 
+/** Reference USD prices for the swappable tokens, from Circle App Kit. Tokens without a price are left out. */
+export function useReferencePrices() {
+  return useQuery<Partial<Record<SwapSymbol, number>>>({
+    queryKey: ['token-rates', SWAP_CHAIN],
+    staleTime: 60_000,
+    retry: 1,
+    queryFn: async () => {
+      const kit = await getKit()
+      const symbols = APPKIT_TOKENS.flatMap((token) => (token.kitSymbol ? [token.kitSymbol] : []))
+      const result = await kit.getTokenRates({ chain: SWAP_CHAIN, tokens: symbols })
+      const rows = result.rates[SWAP_CHAIN] ?? {}
+      const prices: Partial<Record<SwapSymbol, number>> = {}
+      for (const token of APPKIT_TOKENS) {
+        const row = rows[token.address.toLowerCase()]
+        const price = row ? Number(row.priceUSD) : undefined
+        if (price !== undefined && Number.isFinite(price) && price > 0) prices[token.symbol] = price
+      }
+      return prices
+    },
+  })
+}
+
 interface RoundTripArgs {
   from: SwapToken
   to: SwapToken
   estimate: SwapEstimate | undefined
   slippageBps: number
+  /** The round trip costs an extra quote, so it runs only when there is no reference price. */
+  enabled?: boolean
 }
 
 /**
@@ -164,11 +188,11 @@ interface RoundTripArgs {
  * return, then compares what comes back with what was put in. A fair pool returns slightly
  * less (fees and spread); a large gap in either direction means the pool prices disagree.
  */
-export function useRoundTripCheck({ from, to, estimate, slippageBps }: RoundTripArgs) {
+export function useRoundTripCheck({ from, to, estimate, slippageBps, enabled = true }: RoundTripArgs) {
   const { address } = useAccount()
   const getAdapter = useAdapter()
   const output = estimate?.estimatedOutput.amount
-  const active = estimate !== undefined && output !== undefined && Number(output) > 0
+  const active = enabled && estimate !== undefined && output !== undefined && Number(output) > 0
 
   const query = useQuery<SwapEstimate>({
     queryKey: ['market-roundtrip', from.symbol, to.symbol, estimate?.amountIn, output, address, slippageBps],

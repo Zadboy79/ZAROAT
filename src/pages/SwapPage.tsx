@@ -3,16 +3,26 @@ import { ArrowDown, ExternalLink, Loader2, SlidersHorizontal } from 'lucide-reac
 import { useAccount } from 'wagmi'
 import { buildTxExplorerUrl } from '@/onchain-facts'
 import { Amount, parseUsdc } from '@/onchain-money'
-import { CHAIN_ID, USDC_DECIMALS } from '@/lib/pool'
+import { CHAIN_ID } from '@/lib/pool'
 import { formatFixed } from '@/lib/format'
-import { routeKind, tokenBySymbol, type SwapSymbol } from '@/lib/tokens'
-import { useConvert } from '@/hooks/useConvert'
-import { quoteErrorText, useFallbackPlan, useMarketExecute, useMarketQuote, useRoundTripCheck } from '@/hooks/useMarketSwap'
+import { APPKIT_TOKENS, tokenBySymbol, type SwapSymbol } from '@/lib/tokens'
+import { useTxFlow } from '@/hooks/useTxFlow'
+import { Link } from '@/lib/router'
+import {
+  quoteErrorText,
+  useFallbackPlan,
+  useMarketExecute,
+  useMarketQuote,
+  useReferencePrices,
+  useRoundTripCheck,
+} from '@/hooks/useMarketSwap'
+import { BLOCK_BELOW, compareToReference } from '@/lib/priceCheck'
 import { isNoRouteError } from '@/lib/swapPlan'
 import { useTokenBalances } from '@/hooks/useTokenBalances'
 import { PageTitle } from '@/components/PageTitle'
 import { PlanDetails } from '@/components/PlanDetails'
 import { PriceCheck } from '@/components/PriceCheck'
+import { ReferenceCheck } from '@/components/ReferenceCheck'
 import { RouteDetails } from '@/components/RouteDetails'
 import { TokenSelect } from '@/components/TokenSelect'
 import { TxButton } from '@/components/TxButton'
@@ -22,7 +32,7 @@ const SLIPPAGE_OPTIONS = [50, 100, 300] as const
 /** Keeps a little USDC back when swapping "Max" so the wallet can still pay network fees. */
 const FEE_RESERVE = parseUsdc('0.1')
 
-export function SwapPage({ data, refetch }: PageProps) {
+export function SwapPage({ refetch }: PageProps) {
   const { address } = useAccount()
   const [fromSym, setFromSym] = useState<SwapSymbol>('USDC')
   const [toSym, setToSym] = useState<SwapSymbol>('EURC')
@@ -32,7 +42,6 @@ export function SwapPage({ data, refetch }: PageProps) {
 
   const from = tokenBySymbol(fromSym)
   const to = tokenBySymbol(toSym)
-  const kind = routeKind(fromSym, toSym)
 
   const { balances, refetch: refetchBalances } = useTokenBalances()
   const refreshAll = useCallback(() => {
@@ -40,13 +49,10 @@ export function SwapPage({ data, refetch }: PageProps) {
     void refetchBalances()
   }, [refetch, refetchBalances])
 
-  // ArcPool route (USDC <-> rUSDC). Its input is only fed while that route is selected.
-  const convert = useConvert(fromSym === 'rUSDC' ? 'unstake' : 'stake', data, refreshAll, {
-    input: kind === 'pool' ? input : '',
-    setInput,
-  })
+  // Wallet connection, network switching and the pending state of the wallet transaction.
+  const flow = useTxFlow(refreshAll)
 
-  // Market route (everything else), quoted across the liquidity available on Arc.
+  // Quote through Circle App Kit, across the liquidity available on Arc.
   const marketAmount = useMemo(() => {
     if (input === '' || input === '.') return 0n
     try {
@@ -69,20 +75,30 @@ export function SwapPage({ data, refetch }: PageProps) {
     to,
     amountIn: input,
     slippageBps,
-    enabled: kind === 'market' && hasMarketAmount && marketProblem === null,
+    enabled: hasMarketAmount && marketProblem === null,
   })
   // Router fallback: only when no single pool can fill the order.
   const directFailed =
-    kind === 'market' && hasMarketAmount && marketProblem === null && !quote.isFetching && isNoRouteError(quote.error)
+    hasMarketAmount && marketProblem === null && !quote.isFetching && isNoRouteError(quote.error)
   const fallback = useFallbackPlan({ from, to, amountIn: quote.reviewedAmount, slippageBps, enabled: directFailed })
-  const roundTrip = useRoundTripCheck({ from, to, estimate: quote.estimate, slippageBps })
+  const prices = useReferencePrices()
+  const priceIn = prices.data?.[fromSym]
+  const priceOut = prices.data?.[toSym]
+  const hasReference = priceIn !== undefined && priceOut !== undefined
+  // Without a reference price (cirBTC has none), fall back to checking the swap against its reverse.
+  const roundTrip = useRoundTripCheck({
+    from,
+    to,
+    estimate: quote.estimate,
+    slippageBps,
+    enabled: prices.isFetched && !hasReference,
+  })
   const market = useMarketExecute(() => {
     setInput('')
     refreshAll()
   })
 
-  const { flow } = convert
-  const phase = kind === 'market' ? (market.isExecuting ? 'processing' : 'idle') : flow.phase
+  const phase = market.isExecuting ? 'processing' : 'idle'
 
   function pickFrom(symbol: SwapSymbol) {
     if (symbol === toSym) setToSym(fromSym)
@@ -101,68 +117,66 @@ export function SwapPage({ data, refetch }: PageProps) {
   }
 
   function setMax() {
-    if (kind === 'pool') {
-      convert.setMax()
-      return
-    }
     const balance = balances[fromSym] ?? 0n
     const reserve = fromSym === 'USDC' ? FEE_RESERVE : 0n
     const max = balance > reserve ? balance - reserve : 0n
     setInput(Amount.fromRaw(max, from.decimals).toString())
   }
 
-  // What the bottom panel and the button show for the selected route.
+  // What the bottom panel and the button show.
   let output = ''
-  let problem: string | null = null
+  let problem: string | null = marketProblem
   let ctaLabel = 'Enter an amount'
   let canSubmit = false
   let onAction: () => void | Promise<void> = () => undefined
 
-  if (kind === 'none') {
-    problem = 'rUSDC trades against USDC only. Pick USDC on the other side.'
-    ctaLabel = 'Pair unavailable'
-  } else if (kind === 'pool') {
-    output = convert.preview !== undefined ? formatFixed(convert.preview, convert.previewDecimals, 6) : ''
-    problem = convert.problem
-    ctaLabel = convert.ctaLabel === 'Stake USDC' ? 'Swap USDC for rUSDC' : convert.ctaLabel === 'Unstake rUSDC' ? 'Swap rUSDC for USDC' : convert.ctaLabel
-    canSubmit = convert.canSubmit
-    onAction = convert.onAction
-  } else {
-    problem = marketProblem
-    if (quote.estimate) output = quote.estimate.estimatedOutput.amount
-    else if (fallback.plan) output = fallback.plan.totalOut
-    if (hasMarketAmount && marketProblem === null) {
-      if (flow.isConnected && directFailed) {
-        const plan = fallback.plan
-        if (plan) {
-          const swaps = plan.kind === 'via' ? 2 : plan.parts
-          ctaLabel = `Swap ${fromSym} for ${toSym} in ${swaps} steps`
-          canSubmit = true
-          onAction = async () => {
-            await market.executePlan(plan, from, to, slippageBps)
-          }
-        } else if (fallback.error) {
-          problem =
-            fromSym === 'cirBTC' || toSym === 'cirBTC'
-              ? 'No route, even by splitting or going through USDC. cirBTC liquidity on testnet is thin: buying worked for roughly 0.5 to 10 USDC per swap when checked.'
-              : quoteErrorText(quote.error)
-          ctaLabel = 'No route available'
-        } else {
-          ctaLabel = 'Searching more routes...'
-        }
-      } else if (flow.isConnected && quote.error) {
-        problem = quoteErrorText(quote.error)
-        ctaLabel = 'No route available'
-      } else if (quote.isFetching || !quote.estimate) {
-        ctaLabel = flow.isConnected ? 'Getting best price...' : 'Enter an amount'
-      } else {
-        ctaLabel = `Swap ${fromSym} for ${toSym}`
+  if (quote.estimate) output = quote.estimate.estimatedOutput.amount
+  else if (fallback.plan) output = fallback.plan.totalOut
+  if (hasMarketAmount && marketProblem === null) {
+    if (flow.isConnected && directFailed) {
+      const plan = fallback.plan
+      if (plan) {
+        const swaps = plan.kind === 'via' ? 2 : plan.parts
+        ctaLabel = `Swap ${fromSym} for ${toSym} in ${swaps} steps`
         canSubmit = true
         onAction = async () => {
-          await market.execute(from, to, quote.reviewedAmount, slippageBps)
+          await market.executePlan(plan, from, to, slippageBps)
         }
+      } else if (fallback.error) {
+        problem =
+          fromSym === 'cirBTC' || toSym === 'cirBTC'
+            ? 'No route, even by splitting or going through USDC. cirBTC liquidity on testnet is thin: buying worked for roughly 0.5 to 10 USDC per swap when checked.'
+            : quoteErrorText(quote.error)
+        ctaLabel = 'No route available'
+      } else {
+        ctaLabel = 'Searching more routes...'
+      }
+    } else if (flow.isConnected && quote.error) {
+      problem = quoteErrorText(quote.error)
+      ctaLabel = 'No route available'
+    } else if (quote.isFetching || !quote.estimate) {
+      ctaLabel = flow.isConnected ? 'Getting best price...' : 'Enter an amount'
+    } else {
+      ctaLabel = `Swap ${fromSym} for ${toSym}`
+      canSubmit = true
+      onAction = async () => {
+        await market.execute(from, to, quote.reviewedAmount, slippageBps)
       }
     }
+  }
+
+  const quotedIn = quote.estimate
+    ? quote.estimate.amountIn
+    : fallback.plan?.kind === 'via'
+      ? fallback.plan.legs[0].amountIn
+      : fallback.plan?.kind === 'split'
+        ? fallback.plan.totalIn
+        : undefined
+  const reference = quotedIn && output ? compareToReference(quotedIn, output, priceIn, priceOut) : undefined
+  // A quote far below the reference price is blocked, so nobody swaps into a clearly bad rate by mistake.
+  if (canSubmit && reference && reference.deviation < BLOCK_BELOW) {
+    canSubmit = false
+    ctaLabel = 'Price too far below market'
   }
 
   const balanceText =
@@ -172,12 +186,12 @@ export function SwapPage({ data, refetch }: PageProps) {
         ? 'Loading balance...'
         : `Balance: ${formatFixed(fromBalance, from.decimals, from.decimals === 8 ? 6 : 4)} ${fromSym}`
 
-  const lastHash = kind === 'market' ? market.lastHash : flow.lastHash
+  const lastHash = market.lastHash
   const provider = quote.estimate?.route?.provider ?? (fallback.plan?.kind === 'split' ? fallback.plan.estimate.route?.provider : fallback.plan?.legs[0].route?.provider)
 
   return (
     <div className="page-col">
-      <PageTitle title="Swap" subtitle="Trade USDC, EURC and cirBTC across Arc liquidity, or swap USDC for rUSDC at the pool rate" />
+      <PageTitle title="Swap" subtitle="Swap USDC, EURC and cirBTC on Arc with Circle App Kit" />
 
       <section className="card p-3 sm:p-4">
         <div className="relative flex items-center justify-between px-3 pb-3 pt-2">
@@ -197,7 +211,7 @@ export function SwapPage({ data, refetch }: PageProps) {
           {showSettings ? (
             <div className="well absolute right-2 top-full z-20 mt-1 w-64 p-3" style={{ boxShadow: 'var(--shadow)' }}>
               <p className="text-xs font-bold" style={{ color: 'var(--text)' }}>
-                Slippage tolerance (market swaps)
+                Slippage tolerance
               </p>
               <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Slippage tolerance">
                 {SLIPPAGE_OPTIONS.map((bps) => (
@@ -239,13 +253,13 @@ export function SwapPage({ data, refetch }: PageProps) {
                 className="min-w-0 flex-1 bg-transparent text-3xl font-bold tabular-nums outline-none placeholder:text-[var(--muted)]"
                 style={{ color: 'var(--text)' }}
               />
-              <TokenSelect value={fromSym} onChange={pickFrom} balances={balances} label="Token to pay" />
+              <TokenSelect value={fromSym} onChange={pickFrom} balances={balances} label="Token to pay" tokens={APPKIT_TOKENS} />
             </div>
             <div className="mt-3 flex items-center justify-between text-xs">
-              <span style={{ color: problem && kind !== 'none' ? 'var(--danger)' : 'var(--muted)' }}>
-                {problem && kind !== 'none' ? problem : balanceText}
+              <span style={{ color: problem ? 'var(--danger)' : 'var(--muted)' }}>
+                {problem ?? balanceText}
               </span>
-              {flow.isConnected && kind !== 'none' ? (
+              {flow.isConnected ? (
                 <button type="button" onClick={setMax} className="link text-xs font-extrabold">
                   MAX
                 </button>
@@ -279,41 +293,39 @@ export function SwapPage({ data, refetch }: PageProps) {
                   className="w-full bg-transparent text-3xl font-bold tabular-nums outline-none placeholder:text-[var(--muted)]"
                   style={{ color: 'var(--text)' }}
                 />
-                {kind === 'market' && (quote.isFetching || fallback.isFetching) ? (
+                {quote.isFetching || fallback.isFetching ? (
                   <Loader2 className="absolute right-0 top-1/2 size-4 -translate-y-1/2 animate-spin" style={{ color: 'var(--muted)' }} />
                 ) : null}
               </div>
-              <TokenSelect value={toSym} onChange={pickTo} balances={balances} label="Token to receive" />
+              <TokenSelect value={toSym} onChange={pickTo} balances={balances} label="Token to receive" tokens={APPKIT_TOKENS} />
             </div>
-            <p className="mt-3 text-xs" style={{ color: kind === 'none' ? 'var(--danger)' : 'var(--muted)' }}>
-              {kind === 'none'
-                ? problem
-                : kind === 'pool'
-                  ? data.exchangeRate !== undefined
-                    ? `Pool rate: 1 rUSDC = ${formatFixed(data.exchangeRate, USDC_DECIMALS, 6)} USDC`
-                    : 'Loading pool rate...'
-                  : address === undefined
-                    ? 'Connect a wallet to get the best price across Arc liquidity'
-                    : 'Best price across Arc market liquidity'}
+            <p className="mt-3 text-xs" style={{ color: 'var(--muted)' }}>
+              {address === undefined
+                ? 'Connect a wallet to get the best price across Arc liquidity'
+                : 'Best price across Arc market liquidity'}
             </p>
           </div>
         </div>
 
-        {kind === 'market' && quote.estimate ? (
+        {quote.estimate ? (
           <>
             <RouteDetails estimate={quote.estimate} slippageBps={slippageBps} />
-            <PriceCheck
-              fromSymbol={fromSym}
-              amountIn={quote.estimate.amountIn}
-              returned={roundTrip.returned}
-              ratio={roundTrip.ratio}
-              isFetching={roundTrip.isFetching}
-            />
+            {reference ? null : (
+              <PriceCheck
+                fromSymbol={fromSym}
+                amountIn={quote.estimate.amountIn}
+                returned={roundTrip.returned}
+                ratio={roundTrip.ratio}
+                isFetching={roundTrip.isFetching}
+              />
+            )}
           </>
         ) : null}
-        {kind === 'market' && !quote.estimate && fallback.plan ? (
+        {!quote.estimate && fallback.plan ? (
           <PlanDetails plan={fallback.plan} from={from} to={to} slippageBps={slippageBps} />
         ) : null}
+
+        {reference ? <ReferenceCheck fromSymbol={fromSym} toSymbol={toSym} check={reference} /> : null}
 
         <div className="mt-3">
           <TxButton
@@ -340,12 +352,13 @@ export function SwapPage({ data, refetch }: PageProps) {
           </a>
         ) : null}
 
-        <p className="mt-4 px-1 pb-1 text-center text-xs text-pretty" style={{ color: 'var(--muted)' }}>
-          {kind === 'market'
-            ? `Market swaps are routed through a third-party swap provider${
-                provider ? ` (${provider})` : ''
-              } that can change by route. You are subject to the provider's terms. This is Arc Testnet.`
-            : 'USDC and rUSDC swaps are settled directly by the ArcPool contract, with no slippage.'}
+        <p className="mt-4 px-1 text-center text-xs text-pretty" style={{ color: 'var(--muted)' }}>
+          Routed by Circle App Kit. App Kit picks the pool for each swap
+          {provider ? ` (currently through ${provider})` : ''}, and that provider can change by route. Its terms apply.
+          This is Arc Testnet.
+        </p>
+        <p className="px-1 pb-1 pt-2 text-center text-xs" style={{ color: 'var(--muted)' }}>
+          Want rUSDC? <Link to="/" className="link">Stake USDC</Link> instead of swapping.
         </p>
       </section>
     </div>

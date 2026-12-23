@@ -5,6 +5,28 @@ import { toast } from 'sonner'
 import { CHAIN_ID } from '@/lib/pool'
 import { parseOnchainError } from '@/lib/format'
 
+const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms))
+
+/**
+ * Waits for a transaction receipt. A busy or rate-limited RPC is expected on a public endpoint, so a failed
+ * lookup is retried instead of reported as a failed transaction: the transaction itself is already sent.
+ */
+async function waitForReceipt(client: NonNullable<ReturnType<typeof usePublicClient>>, hash: Hash) {
+  const deadline = Date.now() + 120_000
+  let delay = 1_500
+  while (Date.now() < deadline) {
+    try {
+      const receipt = await client.getTransactionReceipt({ hash })
+      if (receipt) return receipt
+    } catch {
+      // Not mined yet, or the RPC is busy. Try again below.
+    }
+    await sleep(delay)
+    delay = Math.min(delay + 500, 4_000)
+  }
+  throw new Error('receipt-timeout')
+}
+
 export type TxPhase = 'idle' | 'wallet' | 'confirming' | 'processing'
 
 /**
@@ -37,12 +59,13 @@ export function useTxFlow(onConfirmed: () => void) {
         const hash = await submit()
         setLastHash(hash)
         setPhase('confirming')
-        const receipt = await publicClient.waitForTransactionReceipt({ hash })
+        const receipt = await waitForReceipt(publicClient, hash)
         if (receipt.status !== 'success') throw new Error('Transaction reverted')
         toast.success(successMessage)
         onConfirmed()
         return true
       } catch (error) {
+        console.error('Transaction failed', error)
         const message = parseOnchainError(error)
         if (message) toast.error(message)
         return false

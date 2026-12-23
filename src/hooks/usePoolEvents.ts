@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { parseAbi, type Address, type Hash } from 'viem'
+import { decodeEventLog, parseAbi, toEventSelector, type Address, type Hash, type Hex } from 'viem'
 import { usePublicClient } from 'wagmi'
+import { requireChain } from '@/onchain-facts'
 import { CHAIN_ID, DEPLOY_BLOCK, POOL_ADDRESS } from '@/lib/pool'
 
 const eventsAbi = parseAbi([
@@ -17,6 +18,10 @@ const SCAN_PAUSE_MS = 150
 /** Tries per request when the RPC says to slow down. */
 const MAX_TRIES = 4
 const STORAGE_KEY = `arcpool-events-v2:${POOL_ADDRESS.toLowerCase()}`
+/** If the explorer is down, only this many of the newest blocks are read straight from the RPC. */
+const FALLBACK_LOOKBACK = 90_000n
+/** The explorer can trail the RPC by a little, so each refresh re-reads this many blocks and de-duplicates. */
+const EXPLORER_OVERLAP = 300n
 /** Newest events that get a timestamp lookup. */
 const TIMESTAMPED = 40
 
@@ -78,6 +83,91 @@ function isRateLimited(error: unknown): boolean {
   return /429|too many|rate limit/i.test(text)
 }
 
+type EventName = 'Deposit' | 'Withdraw' | 'RewardsAdded' | 'Harvested'
+
+/** Turns a decoded log into a pool event, or undefined when a field is missing. */
+function toPoolEvent(eventName: string, args: Record<string, unknown>, base: Base): PoolEvent | undefined {
+  if (eventName === 'Deposit' || eventName === 'Withdraw') {
+    const { owner, assets, shares } = args as { owner?: Address; assets?: bigint; shares?: bigint }
+    if (owner === undefined || assets === undefined || shares === undefined) return undefined
+    return { ...base, kind: eventName === 'Deposit' ? 'deposit' : 'withdraw', owner, assets, shares }
+  }
+  if (eventName === 'Harvested') {
+    const { caller, gain } = args as { caller?: Address; gain?: bigint }
+    return caller === undefined || gain === undefined ? undefined : { ...base, kind: 'harvest', caller, gain }
+  }
+  if (eventName === 'RewardsAdded') {
+    const { funder, amount, commissionAssets } = args as { funder?: Address; amount?: bigint; commissionAssets?: bigint }
+    if (funder === undefined || amount === undefined || commissionAssets === undefined) return undefined
+    return { ...base, kind: 'reward', funder, amount, commission: commissionAssets }
+  }
+  return undefined
+}
+
+const EVENT_NAMES: readonly EventName[] = ['Deposit', 'Withdraw', 'RewardsAdded', 'Harvested']
+
+interface ExplorerLog {
+  blockNumber: string
+  timeStamp: string
+  logIndex: string
+  transactionHash: Hash
+  topics: (string | null)[]
+  data: Hex
+}
+
+/**
+ * Reads pool logs from the block explorer's log API. One request covers any block range, so a long
+ * history costs a handful of calls instead of hundreds of 9,000-block RPC reads.
+ */
+async function fetchFromExplorer(fromBlock: bigint): Promise<{ events: PoolEvent[]; times: Record<string, number> }> {
+  const base = requireChain(CHAIN_ID).explorerBase
+  const events: PoolEvent[] = []
+  const times: Record<string, number> = {}
+
+  for (const name of EVENT_NAMES) {
+    const definition = eventsAbi.find((item) => item.type === 'event' && item.name === name)
+    if (!definition) continue
+    const topic0 = toEventSelector(definition)
+    let from = fromBlock
+    for (let page = 0; page < 50; page += 1) {
+      const url = `${base}/api?module=logs&action=getLogs&fromBlock=${from}&toBlock=latest&address=${POOL_ADDRESS}&topic0=${topic0}`
+      const response = await fetch(url)
+      if (!response.ok) throw new Error(`Explorer answered ${response.status}`)
+      const body = (await response.json()) as { result?: unknown }
+      const rows = Array.isArray(body.result) ? (body.result as ExplorerLog[]) : []
+      for (const row of rows) {
+        const topics = row.topics.filter((topic): topic is Hex => typeof topic === 'string')
+        const decoded = decodeEventLog({ abi: eventsAbi, topics: topics as [Hex, ...Hex[]], data: row.data })
+        const block = BigInt(row.blockNumber)
+        const event = toPoolEvent(decoded.eventName, decoded.args, {
+          block,
+          logIndex: Number(BigInt(row.logIndex)),
+          txHash: row.transactionHash,
+        })
+        if (event) events.push(event)
+        times[block.toString()] = Number(BigInt(row.timeStamp))
+      }
+      // The API returns everything it has for the range. A very large answer is read again from the last block.
+      if (rows.length < 1000) break
+      from = BigInt(rows[rows.length - 1].blockNumber) + 1n
+    }
+  }
+  return { events, times }
+}
+
+function mergeEvents(known: PoolEvent[], incoming: PoolEvent[]): PoolEvent[] {
+  const seen = new Set(known.map((e) => `${e.txHash}-${e.logIndex}`))
+  const merged = [...known]
+  for (const event of incoming) {
+    const key = `${event.txHash}-${event.logIndex}`
+    if (!seen.has(key)) {
+      seen.add(key)
+      merged.push(event)
+    }
+  }
+  return merged.sort((a, b) => (a.block === b.block ? a.logIndex - b.logIndex : a.block < b.block ? -1 : 1))
+}
+
 /**
  * Pool history read straight from chain logs. It starts at the block the pool was
  * deployed in and only fetches new blocks on each refresh.
@@ -101,6 +191,26 @@ export function usePoolEvents(options: { enabled?: boolean } = {}) {
       if (state.scanned > head) state = { scanned: DEPLOY_BLOCK - 1n, head, events: [], times: {} }
 
       let from = state.scanned + 1n
+
+      try {
+        const found = await fetchFromExplorer(from)
+        state = {
+          ...state,
+          // The explorer can lag the RPC slightly, so keep a margin and let the next refresh re-read it.
+          scanned: head > EXPLORER_OVERLAP ? head - EXPLORER_OVERLAP : head,
+          head,
+          events: mergeEvents(state.events, found.events),
+          times: { ...state.times, ...found.times },
+        }
+        memory = state
+        save(state)
+        from = head + 1n
+      } catch {
+        // The explorer is unreachable: fall back to reading recent blocks straight from the RPC.
+        const floor = head > FALLBACK_LOOKBACK ? head - FALLBACK_LOOKBACK : 0n
+        if (from < floor) from = floor
+      }
+
       while (from <= head) {
         const to = from + SCAN_STEP - 1n > head ? head : from + SCAN_STEP - 1n
         let logs: Awaited<ReturnType<typeof client.getLogs<undefined, typeof eventsAbi>>> | undefined
@@ -112,33 +222,17 @@ export function usePoolEvents(options: { enabled?: boolean } = {}) {
             await sleep(1_500 * attempt)
           }
         }
-        const events = [...state.events]
+        const found: PoolEvent[] = []
         for (const log of logs ?? []) {
-          const base = { block: log.blockNumber, logIndex: log.logIndex, txHash: log.transactionHash }
-          if (log.eventName === 'Deposit') {
-            const { owner, assets, shares } = log.args
-            if (owner !== undefined && assets !== undefined && shares !== undefined) {
-              events.push({ ...base, kind: 'deposit', owner, assets, shares })
-            }
-          } else if (log.eventName === 'Withdraw') {
-            const { owner, assets, shares } = log.args
-            if (owner !== undefined && assets !== undefined && shares !== undefined) {
-              events.push({ ...base, kind: 'withdraw', owner, assets, shares })
-            }
-          } else if (log.eventName === 'Harvested') {
-            const { caller, gain } = log.args
-            if (caller !== undefined && gain !== undefined) {
-              events.push({ ...base, kind: 'harvest', caller, gain })
-            }
-          } else {
-            const { funder, amount, commissionAssets } = log.args
-            if (funder !== undefined && amount !== undefined && commissionAssets !== undefined) {
-              events.push({ ...base, kind: 'reward', funder, amount, commission: commissionAssets })
-            }
-          }
+          const event = toPoolEvent(log.eventName, log.args, {
+            block: log.blockNumber,
+            logIndex: log.logIndex,
+            txHash: log.transactionHash,
+          })
+          if (event) found.push(event)
         }
         // Keep progress after every request so a later failure never restarts the scan.
-        state = { ...state, scanned: to, head, events }
+        state = { ...state, scanned: to, head, events: mergeEvents(state.events, found) }
         memory = state
         save(state)
         from = to + 1n

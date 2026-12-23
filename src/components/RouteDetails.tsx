@@ -40,7 +40,7 @@ export function RouteDetails({ estimate, slippageBps }: { estimate: SwapEstimate
       ) : null}
       {route ? (
         <Row label="Route">
-          <span className="block uppercase">{route.provider}</span>
+          <span className="block">Circle App Kit</span>
           {route.steps.map((step, index) => (
             <span key={`${step.tool}-${index}`} className="block text-xs font-medium" style={{ color: 'var(--text-2)' }}>
               {step.toolName}: {step.fromToken.symbol} to {step.toToken.symbol}

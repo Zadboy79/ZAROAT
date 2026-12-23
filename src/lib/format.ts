@@ -32,6 +32,12 @@ export function formatDuration(totalSeconds: number): string {
 export function parseOnchainError(error: unknown): string | null {
   const message = (error instanceof Error ? error.message : String(error)).toLowerCase()
   if (message.includes('user rejected') || message.includes('user denied')) return null
+  if (message.includes('receipt-timeout')) {
+    return 'Your transaction was sent but is not confirmed yet. Check your wallet or the explorer before trying again.'
+  }
+  if (message.includes('rate limit') || message.includes('429') || message.includes('too many requests')) {
+    return 'The network is busy right now. Wait a few seconds and try again.'
+  }
   if (message.includes('insufficient funds') || message.includes('exceeds balance')) {
     return 'Insufficient balance. Add funds and try again.'
   }

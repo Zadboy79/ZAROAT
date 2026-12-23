@@ -39,6 +39,9 @@ export const SWAP_TOKENS: readonly SwapToken[] = [
   { symbol: 'rUSDC', name: 'ArcPool USDC', address: POOL_ADDRESS, decimals: SHARE_DECIMALS },
 ]
 
+/** Tokens Circle App Kit can swap on Arc. The Swap page offers only these. */
+export const APPKIT_TOKENS: readonly SwapToken[] = SWAP_TOKENS.filter((token) => token.kitSymbol !== undefined)
+
 export function tokenBySymbol(symbol: SwapSymbol): SwapToken {
   const token = SWAP_TOKENS.find((t) => t.symbol === symbol)
   if (!token) throw new Error(`Unknown token ${symbol}`)

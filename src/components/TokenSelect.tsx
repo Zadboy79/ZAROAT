@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 import { formatFixed } from '@/lib/format'
-import { SWAP_TOKENS, type SwapSymbol } from '@/lib/tokens'
+import { SWAP_TOKENS, type SwapSymbol, type SwapToken } from '@/lib/tokens'
 import type { Balances } from '@/hooks/useTokenBalances'
 import { TokenIcon } from './TokenIcons'
 
@@ -10,9 +10,11 @@ interface TokenSelectProps {
   onChange: (symbol: SwapSymbol) => void
   balances: Balances
   label: string
+  /** Tokens to list. Defaults to every token the app knows. */
+  tokens?: readonly SwapToken[]
 }
 
-export function TokenSelect({ value, onChange, balances, label }: TokenSelectProps) {
+export function TokenSelect({ value, onChange, balances, label, tokens = SWAP_TOKENS }: TokenSelectProps) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -54,7 +56,7 @@ export function TokenSelect({ value, onChange, balances, label }: TokenSelectPro
           aria-label={label}
           className="card absolute right-0 top-full z-30 mt-2 w-64 rounded-2xl p-2"
         >
-          {SWAP_TOKENS.map((token) => {
+          {tokens.map((token) => {
             const balance = balances[token.symbol]
             const selected = token.symbol === value
             return (

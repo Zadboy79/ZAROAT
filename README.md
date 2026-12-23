@@ -10,8 +10,7 @@ Built with [Arc Studio](https://studio.arc.io)
 
 - **Stake** USDC and receive rUSDC. Your rUSDC balance stays the same while the USDC it is worth goes up.
 - **Withdraw** rUSDC for USDC at any time, with a history of your withdrawals.
-- **Swap** USDC, EURC and cirBTC through the liquidity available on Arc, with live quotes, route details and slippage control. If one pool cannot fill an order, the router goes through USDC or splits the order into several swaps.
-- **Swap USDC and rUSDC** at the pool rate with no slippage.
+- **Swap** USDC, EURC and cirBTC with Circle App Kit, through the liquidity available on Arc, with live quotes, route details and slippage control. If one pool cannot fill an order, the router goes through USDC or splits the order into several swaps.
 - **Earn** page with the pool's live reward rate, size and reward sources.
 - **Rewards** page with your estimated earnings, a form to add USDC rewards that stream to stakers over 24 hours, and the history of rewards added.
 - **Docs** at `/docs`: getting started, pricing and vesting, reward sources, risks, contract reference, integration examples and FAQ.
