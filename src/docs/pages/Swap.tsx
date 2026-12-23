@@ -41,7 +41,7 @@ export function Swap() {
       </p>
       <H3>Who executes the swap</H3>
       <p>
-        Your own wallet signs and sends it. ArcPool never holds your tokens. Circle App Kit picks the route for each
+        Your own wallet signs and sends it. ZAROAT DEFI never holds your tokens. Circle App Kit picks the route for each
         swap, and the pools behind it can come from a third-party provider that changes from route to route. You
         cannot choose the provider; the note at the bottom of the card names the one currently in use, and its terms
         apply.
@@ -76,7 +76,7 @@ export function Swap() {
           ['Within 2%', 'A green check: price check passed.'],
           ['More than 2% better', 'A notice that the pool is priced away from the reference rate, so the rate is not a market price and can move.'],
           ['More than 2% worse', 'A warning that you would receive less than the reference price.'],
-          ['More than 5% worse', 'The Swap button is disabled ("Price too far below market"). Try a smaller amount or wait.'],
+          ['More than 5% worse', 'The Swap button stays disabled until you tick a box saying you accept receiving that much less than the reference price. Changing the amount or the pair asks again.'],
         ]}
       />
       <p>

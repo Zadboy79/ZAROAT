@@ -66,7 +66,7 @@ export function Contracts() {
   return (
     <>
       <Lead>
-        Everything below is live on {chain.name}. The pool is one contract, <code>ArcPool</code>. Read it on the explorer
+        Everything below is live on {chain.name}. The pool is one contract, <code>ArcPool</code> in the source. Read it on the explorer
         before you trust any function name on this page.
       </Lead>
 
@@ -74,7 +74,7 @@ export function Contracts() {
       <div className="doc-table-wrap">
         <table className="doc-table">
           <tbody>
-            <AddressRow label="ArcPool" address={POOL_ADDRESS} note="Pool and rUSDC token" />
+            <AddressRow label="ZAROAT DEFI pool" address={POOL_ADDRESS} note="Pool and rUSDC token" />
             <AddressRow label="USDC" address={USDC_ADDRESS} note="ERC-20 interface of Arc's native USDC" />
             {vaults.map((vault) => (
               <AddressRow
@@ -85,7 +85,7 @@ export function Contracts() {
               />
             ))}
             {LEGACY_POOL_ADDRESS ? (
-              <AddressRow label="Previous ArcPool" address={LEGACY_POOL_ADDRESS} note="First deployment, no vaults" />
+              <AddressRow label="Previous pool" address={LEGACY_POOL_ADDRESS} note="First deployment, no vaults" />
             ) : null}
           </tbody>
         </table>

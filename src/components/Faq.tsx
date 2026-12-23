@@ -2,8 +2,8 @@ import { ChevronDown } from 'lucide-react'
 
 export const FAQ_ITEMS = [
   {
-    q: 'What is ArcPool?',
-    a: 'ArcPool is a liquid staking pool for USDC on Arc. You deposit USDC and receive rUSDC, a token that represents your share of the pool. You can hold, transfer or redeem rUSDC at any time.',
+    q: 'What is ZAROAT DEFI?',
+    a: 'ZAROAT DEFI is a liquid staking pool for USDC on Arc. You deposit USDC and receive rUSDC, a token that represents your share of the pool. You can hold, transfer or redeem rUSDC at any time.',
   },
   {
     q: 'How does rUSDC earn rewards?',
@@ -29,13 +29,13 @@ export const FAQ_ITEMS = [
 
 export function Faq() {
   return (
-    <section aria-labelledby="faq-title" className="mt-12">
+    <section aria-labelledby="faq-title" className="mt-10">
       <h2 id="faq-title" className="mb-4 text-xl font-extrabold" style={{ color: 'var(--text)' }}>
         FAQ
       </h2>
-      <div className="card divide-y px-6" style={{ borderColor: 'var(--border)' }}>
+      <div className="grid items-start gap-3 lg:grid-cols-2">
         {FAQ_ITEMS.map(({ q, a }) => (
-          <details key={q} className="group py-5" style={{ borderColor: 'var(--border)' }}>
+          <details key={q} className="group card px-5 py-4">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold [&::-webkit-details-marker]:hidden">
               <span style={{ color: 'var(--text)' }}>{q}</span>
               <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" style={{ color: 'var(--muted)' }} />

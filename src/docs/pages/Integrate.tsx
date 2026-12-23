@@ -96,7 +96,7 @@ const rewards = await client.getLogs({
   return (
     <>
       <Lead>
-        ArcPool is a standard ERC-4626 vault, so any ERC-4626 tooling can read it. These examples use viem and the live
+        ZAROAT DEFI is a standard ERC-4626 vault, so any ERC-4626 tooling can read it. These examples use viem and the live
         addresses on {chain?.name ?? 'Arc Testnet'}.
       </Lead>
 

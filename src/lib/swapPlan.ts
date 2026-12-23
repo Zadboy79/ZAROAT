@@ -28,6 +28,9 @@ export type FallbackPlan =
       minOut: string
     }
 
+/** Smallest swap worth making when an order is split, by the token being paid. */
+export const MIN_SPLIT_CHUNK: Record<string, number> = { USDC: 1, EURC: 1, cirBTC: 0.00005, rUSDC: 1 }
+
 export const MAX_SPLITS = 6
 
 export function isNoRouteError(error: unknown): boolean {

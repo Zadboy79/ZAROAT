@@ -39,6 +39,8 @@ export function SwapPage({ refetch }: PageProps) {
   const [input, setInput] = useState('')
   const [slippageBps, setSlippageBps] = useState<number>(100)
   const [showSettings, setShowSettings] = useState(false)
+  // The quote the user has agreed to take even though it is far below the reference price.
+  const [acceptedQuote, setAcceptedQuote] = useState<string>()
 
   const from = tokenBySymbol(fromSym)
   const to = tokenBySymbol(toSym)
@@ -145,7 +147,7 @@ export function SwapPage({ refetch }: PageProps) {
       } else if (fallback.error) {
         problem =
           fromSym === 'cirBTC' || toSym === 'cirBTC'
-            ? 'No route, even by splitting or going through USDC. cirBTC liquidity on testnet is thin: buying worked for roughly 0.5 to 10 USDC per swap when checked.'
+            ? 'No route, even by splitting or going through USDC. cirBTC liquidity on testnet is thin, so only some amounts can be filled. Try a different amount.'
             : quoteErrorText(quote.error)
         ctaLabel = 'No route available'
       } else {
@@ -173,10 +175,14 @@ export function SwapPage({ refetch }: PageProps) {
         ? fallback.plan.totalIn
         : undefined
   const reference = quotedIn && output ? compareToReference(quotedIn, output, priceIn, priceOut) : undefined
-  // A quote far below the reference price is blocked, so nobody swaps into a clearly bad rate by mistake.
-  if (canSubmit && reference && reference.deviation < BLOCK_BELOW) {
+  // A quote far below the reference price needs an explicit tick before the swap button works,
+  // so nobody swaps into a clearly bad rate by mistake. Changing the pair or amount asks again.
+  const quoteKey = `${fromSym}-${toSym}-${quotedIn ?? ''}-${output}`
+  const needsAcceptance = canSubmit && reference !== undefined && reference.deviation < BLOCK_BELOW
+  const accepted = acceptedQuote === quoteKey
+  if (needsAcceptance && !accepted) {
     canSubmit = false
-    ctaLabel = 'Price too far below market'
+    ctaLabel = 'Accept the rate to continue'
   }
 
   const balanceText =
@@ -276,7 +282,7 @@ export function SwapPage({ refetch }: PageProps) {
               background: 'var(--card)',
               color: 'var(--primary)',
               border: '3px solid var(--card)',
-              boxShadow: '0 0 0 1px var(--border), 0 0 18px rgba(0,163,255,0.35)',
+              boxShadow: '0 0 0 1px var(--border), 0 0 18px rgba(201,108,232,0.4)',
             }}
           >
             <ArrowDown className="size-5" />
@@ -325,7 +331,15 @@ export function SwapPage({ refetch }: PageProps) {
           <PlanDetails plan={fallback.plan} from={from} to={to} slippageBps={slippageBps} />
         ) : null}
 
-        {reference ? <ReferenceCheck fromSymbol={fromSym} toSymbol={toSym} check={reference} /> : null}
+        {reference ? (
+          <ReferenceCheck
+            fromSymbol={fromSym}
+            toSymbol={toSym}
+            check={reference}
+            accepted={accepted}
+            onAccept={(value) => setAcceptedQuote(value ? quoteKey : undefined)}
+          />
+        ) : null}
 
         <div className="mt-3">
           <TxButton

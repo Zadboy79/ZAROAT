@@ -1,7 +1,7 @@
 export interface DocPage {
   path: string
   title: string
-  group: 'Introduction' | 'Using ArcPool' | 'Protocol' | 'Developers'
+  group: 'Introduction' | 'Using ZAROAT DEFI' | 'Protocol' | 'Developers'
   summary: string
   /** Extra words the sidebar search matches besides the title. */
   keywords: string
@@ -12,7 +12,7 @@ export const DOC_PAGES: readonly DocPage[] = [
     path: '/docs',
     title: 'Overview',
     group: 'Introduction',
-    summary: 'What ArcPool is, how rUSDC works and where to start.',
+    summary: 'What ZAROAT DEFI is, how rUSDC works and where to start.',
     keywords: 'introduction about rusdc liquid staking usdc arc',
   },
   {
@@ -25,21 +25,35 @@ export const DOC_PAGES: readonly DocPage[] = [
   {
     path: '/docs/staking',
     title: 'Stake and withdraw',
-    group: 'Using ArcPool',
+    group: 'Using ZAROAT DEFI',
     summary: 'Stake USDC for rUSDC and redeem it again.',
     keywords: 'deposit redeem unstake approve max legacy',
   },
   {
     path: '/docs/swap',
     title: 'Swap',
-    group: 'Using ArcPool',
+    group: 'Using ZAROAT DEFI',
     summary: 'Swap USDC, EURC and cirBTC on Arc, and USDC with rUSDC.',
     keywords: 'eurc cirbtc slippage price check route lifi app kit',
   },
   {
+    path: '/docs/bridge',
+    title: 'Bridge',
+    group: 'Using ZAROAT DEFI',
+    summary: 'Move test USDC between Arc Testnet and other testnets.',
+    keywords: 'cctp crosschain cross-chain sepolia base arbitrum optimism avalanche polygon forwarding fee attestation retry',
+  },
+  {
+    path: '/docs/intelligence',
+    title: 'Intelligence',
+    group: 'Using ZAROAT DEFI',
+    summary: 'Mainnet USDC yield research, strategies, backtests and the AI assistant.',
+    keywords: 'ai strategy backtest guardian stress test defillama assistant deepseek openai gemini copilot',
+  },
+  {
     path: '/docs/rewards',
     title: 'Rewards',
-    group: 'Using ArcPool',
+    group: 'Using ZAROAT DEFI',
     summary: 'See what you earned and add rewards to the pool.',
     keywords: 'earnings apr add rewards history harvest',
   },
@@ -87,7 +101,7 @@ export const DOC_PAGES: readonly DocPage[] = [
   },
 ]
 
-export const DOC_GROUPS = ['Introduction', 'Using ArcPool', 'Protocol', 'Developers'] as const
+export const DOC_GROUPS = ['Introduction', 'Using ZAROAT DEFI', 'Protocol', 'Developers'] as const
 
 export function pageIndex(path: string): number {
   const index = DOC_PAGES.findIndex((page) => page.path === path)

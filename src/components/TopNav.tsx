@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { BookOpen, ChevronDown, LineChart, Menu, Moon, RefreshCw, Sun, Wallet, X, Zap, Gift, ArrowUpFromLine } from 'lucide-react'
+import { BookOpen, ChevronDown, LineChart, Menu, Moon, ArrowLeftRight, RefreshCw, Sparkles, Sun, Wallet, X, Zap, Gift, ArrowUpFromLine } from 'lucide-react'
 import { ConnectKitButton } from 'connectkit'
 import { Link, usePath } from '@/lib/router'
 import { useTheme } from '@/lib/theme'
 import { shortAddress } from '@/lib/format'
+import { LogoMark, LogoWordmark } from '@/components/BrandLogo'
 
 const STAKE_ITEMS = [
   { to: '/', label: 'Stake', icon: Zap },
@@ -15,13 +16,11 @@ const STAKE_PATHS: string[] = STAKE_ITEMS.map((item) => item.to)
 
 function Logo() {
   return (
-    <Link to="/" className="flex items-center gap-3" aria-label="ArcPool home">
-      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-        <path d="M3 21C3 11 7.5 4 13 4s10 7 10 17" stroke="var(--primary)" strokeWidth="3.2" strokeLinecap="round" />
-        <circle cx="13" cy="19" r="3.2" fill="var(--primary)" />
-      </svg>
-      <span className="text-base font-extrabold tracking-[0.32em]" style={{ color: 'var(--text)' }}>
-        ARCPOOL
+    <Link to="/" className="flex items-center gap-2.5" aria-label="ZAROAT DEFI home">
+      <LogoMark size={34} />
+      <LogoWordmark height={13} />
+      <span className="hidden text-[11px] font-extrabold tracking-[0.2em] min-[420px]:inline" style={{ color: 'var(--text-2)' }}>
+        DEFI
       </span>
     </Link>
   )
@@ -61,9 +60,9 @@ export function TopNav() {
 
   return (
     <header className="relative z-40 mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
-      <div className="flex items-center gap-4 lg:gap-8">
+      <div className="flex items-center gap-4 xl:gap-8">
         <Logo />
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
+        <nav className="hidden items-center gap-1 xl:flex" aria-label="Main">
           <div ref={stakeRef} className="relative">
             <button
               type="button"
@@ -105,6 +104,15 @@ export function TopNav() {
             <RefreshCw className="size-5" style={{ color: iconColor(path === '/swap') }} />
             Swap
           </Link>
+          <Link to="/bridge" className={navLabelClass(path === '/bridge')}>
+            <ArrowLeftRight className="size-5" style={{ color: iconColor(path === '/bridge') }} />
+            Bridge
+          </Link>
+          <Link to="/intelligence" className={navLabelClass(path === '/intelligence')}>
+            <Sparkles className="size-5" style={{ color: iconColor(path === '/intelligence') }} />
+            Intelligence
+            <span className="rounded px-1 py-px text-[9px] font-extrabold" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>AI</span>
+          </Link>
           <Link to="/docs" className={navLabelClass(false)}>
             <BookOpen className="size-5" style={{ color: iconColor(false) }} />
             Docs
@@ -118,7 +126,7 @@ export function TopNav() {
             <button
               type="button"
               onClick={show}
-              className="flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl px-4 text-sm font-bold text-white transition-colors hover:brightness-110 sm:px-5"
+              className="flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl px-4 text-sm font-bold text-[color:var(--on-primary)] transition-colors hover:brightness-110 sm:px-5"
               style={{ background: 'var(--primary)' }}
             >
               {isConnected && address ? (
@@ -150,7 +158,7 @@ export function TopNav() {
           onClick={() => setMobileOpen((open) => !open)}
           aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={mobileOpen}
-          className="flex size-11 items-center justify-center rounded-xl lg:hidden"
+          className="flex size-11 items-center justify-center rounded-xl xl:hidden"
           style={{ background: 'var(--nav-item)', color: 'var(--text)', border: '1px solid var(--border)' }}
         >
           {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
@@ -159,10 +167,10 @@ export function TopNav() {
 
       {mobileOpen ? (
         <nav
-          className="card absolute inset-x-4 top-full mt-1 rounded-2xl p-2 lg:hidden"
+          className="card absolute inset-x-4 top-full mt-1 rounded-2xl p-2 xl:hidden"
           aria-label="Mobile"
         >
-          {[...STAKE_ITEMS, { to: '/earn', label: 'Earn', icon: LineChart }, { to: '/swap', label: 'Swap', icon: RefreshCw }, { to: '/docs', label: 'Docs', icon: BookOpen }].map(
+          {[...STAKE_ITEMS, { to: '/earn', label: 'Earn', icon: LineChart }, { to: '/swap', label: 'Swap', icon: RefreshCw }, { to: '/bridge', label: 'Bridge', icon: ArrowLeftRight }, { to: '/intelligence', label: 'Intelligence', icon: Sparkles }, { to: '/docs', label: 'Docs', icon: BookOpen }].map(
             ({ to, label, icon: Icon }) => (
               <Link
                 key={to}

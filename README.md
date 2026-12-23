@@ -1,15 +1,17 @@
-# ArcPool
+# ZAROAT DEFI
 
 A liquid staking pool for USDC on Arc, inspired by Rocket Pool and Lido. Stake USDC and receive rUSDC, a token that is worth more USDC as rewards reach the pool. There is no lockup: unstake whenever you want.
 
 Built with [Arc Studio](https://studio.arc.io)
 
-> **Testnet only.** ArcPool runs on Arc Testnet with test USDC. It has had an automated review and a test suite, not a professional audit. Read [Risks and limits](#risks-and-limits) before you put in anything you care about.
+> **Testnet only.** ZAROAT DEFI runs on Arc Testnet with test USDC. It has had an automated review and a test suite, not a professional audit. Read [Risks and limits](#risks-and-limits) before you put in anything you care about.
 
 ## What you can do
 
 - **Stake** USDC and receive rUSDC. Your rUSDC balance stays the same while the USDC it is worth goes up.
 - **Withdraw** rUSDC for USDC at any time, with a history of your withdrawals.
+- **Bridge** test USDC between Arc Testnet and Ethereum, Base, Arbitrum, OP, Avalanche and Polygon testnets with Circle App Kit, with a fee quote, live progress and a retry if a transfer stops
+- **Intelligence** (AI) research dashboard: real mainnet USDC yields from DeFiLlama, a strategy optimizer, historical backtests, a risk guardian with stress tests, and a floating AI assistant (OpenAI, DeepSeek or Gemini key on the server, or a rule-based mode without one)
 - **Swap** USDC, EURC and cirBTC with Circle App Kit, through the liquidity available on Arc, with live quotes, route details and slippage control. If one pool cannot fill an order, the router goes through USDC or splits the order into several swaps.
 - **Earn** page with the pool's live reward rate, size and reward sources.
 - **Rewards** page with your estimated earnings, a form to add USDC rewards that stream to stakers over 24 hours, and the history of rewards added.
@@ -38,8 +40,8 @@ Be aware of what the vaults earn today. The APY figures shown next to them come 
 
 | Contract | Address |
 |---|---|
-| ArcPool (current) | `0x24db067a894f2fdb7b9a7b8f3836cc748dd15c16` |
-| ArcPool (first version) | `0xf282faf8088c20b99b15a3dedc90ff88617ef7ff` |
+| ZAROAT DEFI pool (current) | `0x24db067a894f2fdb7b9a7b8f3836cc748dd15c16` |
+| ZAROAT DEFI pool (first version) | `0xf282faf8088c20b99b15a3dedc90ff88617ef7ff` |
 | EarnKit USDC Vault (Morpho VaultV2) | `0xAabbeF1D3971c710276ed41eC791BbE14CdB8E88` |
 | MockMorphoVault | `0x8f2D33B5D4B9B5F02DF635AE308F7B4C9dA8D2DC` |
 
@@ -59,7 +61,7 @@ The admin can pause new staking, set a deposit cap, and set a commission of up t
 
 - React, Vite, TypeScript, Tailwind CSS
 - wagmi, viem, ConnectKit
-- Circle App Kit for market swaps
+- Circle App Kit for swaps and the testnet bridge
 - Solidity 0.8.28 with OpenZeppelin and Foundry
 - Arc Testnet (USDC)
 
@@ -72,14 +74,23 @@ bun install
 bun run dev
 ```
 
-Other scripts: `bun run check` (lint and typecheck), `bun run contracts:build`, `bun run contracts:test`.
+Intelligence needs a small API server next to the app: run `bun run api` in a second terminal (Vite forwards `/api` to it). On Vercel the same code runs as functions in `api/`; after changing `src/server`, run `bun run build:api` and commit the regenerated `api/_routes.mjs`.
+
+Other scripts: `bun run check` (lint and typecheck), `bun test tests` (engine and server tests), `bun run contracts:build`, `bun run contracts:test`.
 
 ### Environment variables
 
 Copy `.env.example` to `.env` and fill it in. None of these are secrets. Production builds (for example on Vercel) read the committed `.env.production`, so deploying needs no extra setup. If you deploy your own pool, update both files.
 
-- `VITE_ARC_POOL_ADDRESS`: address of the deployed ArcPool contract on Arc Testnet.
+- `VITE_ARC_POOL_ADDRESS`: address of the deployed pool contract on Arc Testnet.
 - `VITE_ARC_POOL_DEPLOY_BLOCK`: block the contract was deployed in, where history reading starts.
-- `VITE_ARC_LEGACY_POOL_ADDRESS`: the first ArcPool deployment, so people still staked there can withdraw.
+- `VITE_ARC_LEGACY_POOL_ADDRESS`: the first pool deployment, so people still staked there can withdraw.
 - `VITE_ARC_EURC_ADDRESS`: EURC token address on Arc Testnet.
 - `VITE_ARC_CIRBTC_ADDRESS`: cirBTC token address on Arc Testnet.
+
+Server-side only, all optional (never prefix them with `VITE_`, never commit them). Set them in `.env` locally or in your host's environment settings. Without any key the assistant runs in rule-based mode.
+
+- `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL` (default `deepseek-chat`): DeepSeek for the assistant.
+- `OPENAI_API_KEY`, `OPENAI_MODEL` (default `gpt-4o-mini`): OpenAI for the assistant. Used first if several keys are set.
+- `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-2.0-flash`): Gemini for the assistant. Used last.
+- `API_PORT` (default `3001`): port of the local API server.

@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useAccount } from 'wagmi'
 import { SHARE_DECIMALS, USDC_DECIMALS } from '@/lib/pool'
 import { formatFixed } from '@/lib/format'
+import { amountFromUrl } from '@/lib/urlAmount'
 import { useConvert } from '@/hooks/useConvert'
 import { formatEventTime, usePoolEvents } from '@/hooks/usePoolEvents'
 import { AmountField } from '@/components/AmountField'
@@ -14,7 +15,7 @@ import type { PageProps } from './types'
 
 export function WithdrawalsPage({ data, refetch }: PageProps) {
   const { address } = useAccount()
-  const unstake = useConvert('unstake', data, refetch)
+  const unstake = useConvert('unstake', data, refetch, undefined, amountFromUrl())
   const events = usePoolEvents({ enabled: address !== undefined })
   const { flow } = unstake
 

@@ -22,12 +22,16 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 interface StrategyPanelProps {
+  /** Spacing classes for the section, so a page can place it in a column. */
+  className?: string
+  /** Lay the vault list and the totals side by side. Only for pages wide enough to hold two columns. */
+  wide?: boolean
   data: PoolData
   refetch: () => void
   title?: string
 }
 
-export function StrategyPanel({ data, refetch, title = 'Where rewards come from' }: StrategyPanelProps) {
+export function StrategyPanel({ data, refetch, title = 'Where rewards come from', className = 'mt-12', wide = false }: StrategyPanelProps) {
   const { vaults, isLoading, metaFailed } = useVaults(data.vaultCount)
   const { writeContractAsync } = useWriteContract()
   const flow = useTxFlow(refetch)
@@ -49,18 +53,18 @@ export function StrategyPanel({ data, refetch, title = 'Where rewards come from'
   }
 
   return (
-    <section className="mt-12" aria-labelledby="strategy-title">
+    <section className={className} aria-labelledby="strategy-title">
       <h2 id="strategy-title" className="mb-1 text-xl font-extrabold" style={{ color: 'var(--text)' }}>
         {title}
       </h2>
       <p className="mb-4 text-sm text-pretty" style={{ color: 'var(--text-2)' }}>
-        ArcPool lends idle USDC to the Arc Testnet vaults below
+        ZAROAT DEFI lends idle USDC to the Arc Testnet vaults below
         {buffer !== undefined ? ` and keeps about ${buffer}% idle for withdrawals` : ''}. Their gains are harvested into
         the reward stream.
       </p>
 
-      <div className="card p-6">
-        <ul className="divide-y" aria-label="Vaults">
+      <div className={`card p-6 ${wide ? 'lg:grid lg:grid-cols-2 lg:gap-10' : ''}`}>
+        <ul className="divide-y self-start" aria-label="Vaults">
           {vaults.length === 0 ? (
             <li className="py-4 text-sm" style={{ color: 'var(--muted)' }}>
               {isLoading || data.vaultCount === undefined ? 'Loading vaults...' : 'No vaults found.'}
@@ -110,7 +114,8 @@ export function StrategyPanel({ data, refetch, title = 'Where rewards come from'
           )}
         </ul>
 
-        <dl className="mt-4 grid grid-cols-2 gap-3">
+        <div className={wide ? 'mt-4 lg:mt-0' : ''}>
+        <dl className="mt-4 grid grid-cols-2 gap-3 lg:mt-0">
           <Stat label="Idle in pool" value={usdc(data.idleAssets)} />
           <Stat label="Lent to vaults" value={usdc(data.deployed)} />
           <Stat label="Pending vault yield" value={usdc(data.pendingYield, 4)} />
@@ -139,6 +144,7 @@ export function StrategyPanel({ data, refetch, title = 'Where rewards come from'
               ? ` (${usdc(data.rebalanceAmount)} ready to lend).`
               : '.'}
           </p>
+        </div>
         </div>
       </div>
     </section>

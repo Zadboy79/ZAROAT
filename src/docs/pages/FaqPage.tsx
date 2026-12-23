@@ -17,7 +17,7 @@ const EXTRA = [
   },
   {
     q: 'Where did my stake from before go?',
-    a: 'The first ArcPool deployment is still live. If your wallet holds its rUSDC, the Withdrawals page shows a card to withdraw it. Then stake again in the current pool.',
+    a: 'The first ZAROAT DEFI deployment is still live. If your wallet holds its rUSDC, the Withdrawals page shows a card to withdraw it. Then stake again in the current pool.',
   },
   {
     q: 'Who controls the pool?',

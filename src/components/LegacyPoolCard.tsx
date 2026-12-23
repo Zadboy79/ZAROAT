@@ -11,7 +11,7 @@ const legacyAbi = parseAbi([
   'function redeem(uint256 shares, address receiver, address owner) returns (uint256)',
 ])
 
-/** Lets anyone who staked in the first ArcPool deployment withdraw from it. Hidden when there is nothing to withdraw. */
+/** Lets anyone who staked in the first ZAROAT DEFI deployment withdraw from it. Hidden when there is nothing to withdraw. */
 export function LegacyPoolCard({ onDone }: { onDone: () => void }) {
   const { address } = useAccount()
   const { writeContractAsync } = useWriteContract()
@@ -46,7 +46,7 @@ export function LegacyPoolCard({ onDone }: { onDone: () => void }) {
   const redeemShares = balance
 
   async function withdrawAll() {
-    await flow.run('Withdrawn from the previous ArcPool.', () =>
+    await flow.run('Withdrawn from the previous pool.', () =>
       writeContractAsync({
         address: legacy,
         abi: legacyAbi,
@@ -60,10 +60,10 @@ export function LegacyPoolCard({ onDone }: { onDone: () => void }) {
   return (
     <section className="card mt-4 p-6" aria-labelledby="legacy-title">
       <h2 id="legacy-title" className="text-base font-extrabold" style={{ color: 'var(--text)' }}>
-        You still have rUSDC in the previous ArcPool
+        You still have rUSDC in the previous pool
       </h2>
       <p className="mt-1 text-sm text-pretty" style={{ color: 'var(--text-2)' }}>
-        ArcPool moved to a new contract that earns from vaults. Your rUSDC in the old pool is worth{' '}
+        The pool moved to a new contract that earns from vaults. Your rUSDC in the old pool is worth{' '}
         <strong className="tabular-nums" style={{ color: 'var(--text)' }}>
           {value.data !== undefined ? `${formatFixed(value.data, USDC_DECIMALS, 4)} USDC` : '...'}
         </strong>{' '}

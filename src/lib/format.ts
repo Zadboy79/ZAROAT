@@ -50,7 +50,10 @@ export function parseOnchainError(error: unknown): string | null {
   if (message.includes('network') || message.includes('timeout')) {
     return 'Network issue. Check your connection and retry.'
   }
-  return 'Something went wrong. Please try again.'
+  // Unknown error: say what the library reported (first line, shortened) so it can be told apart and reported.
+  const raw = error instanceof Error ? (('shortMessage' in error && typeof error.shortMessage === 'string' ? error.shortMessage : error.message)) : ''
+  const detail = raw.split('\n')[0].trim().slice(0, 140)
+  return detail ? `Something went wrong: ${detail}` : 'Something went wrong. Please try again.'
 }
 
 /** APR from basis points. Very small pools annualise to huge numbers, so the display is capped. */

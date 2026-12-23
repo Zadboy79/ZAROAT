@@ -12,12 +12,12 @@ export function CubeArt({ className }: { className?: string }) {
           <stop offset="1" stopColor="#1c4fa0" />
         </linearGradient>
         <linearGradient id="cube-right" x1="140" y1="70" x2="80" y2="150" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#00a3ff" />
+          <stop stopColor="#c96ce8" />
           <stop offset="1" stopColor="#0a63c9" />
         </linearGradient>
         <radialGradient id="cube-glow" cx="80" cy="80" r="80" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#00a3ff" stopOpacity="0.35" />
-          <stop offset="1" stopColor="#00a3ff" stopOpacity="0" />
+          <stop stopColor="#c96ce8" stopOpacity="0.35" />
+          <stop offset="1" stopColor="#c96ce8" stopOpacity="0" />
         </radialGradient>
       </defs>
       <circle cx="80" cy="84" r="78" fill="url(#cube-glow)" />

@@ -21,11 +21,13 @@ export function useConvert(
   data: PoolData,
   refetch: () => void,
   controlled?: { input: string; setInput: (value: string) => void },
+  /** Amount to start with, for example from a link the assistant opened. */
+  initialInput = '',
 ) {
   const { address } = useAccount()
   const { writeContractAsync } = useWriteContract()
   const flow = useTxFlow(refetch)
-  const [innerInput, setInnerInput] = useState('')
+  const [innerInput, setInnerInput] = useState(initialInput)
   const input = controlled ? controlled.input : innerInput
   const setInput = controlled ? controlled.setInput : setInnerInput
 

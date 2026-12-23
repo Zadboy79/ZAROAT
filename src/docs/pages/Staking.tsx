@@ -25,7 +25,7 @@ export function Staking() {
       />
       <H3>Approval</H3>
       <p>
-        USDC must be approved before the pool can take it. ArcPool asks you to approve the exact amount you are about to
+        USDC must be approved before the pool can take it. ZAROAT DEFI asks you to approve the exact amount you are about to
         stake, not an unlimited allowance.
       </p>
       <H3>Limits</H3>
@@ -58,7 +58,7 @@ export function Staking() {
 
       <H2>The previous pool</H2>
       <p>
-        ArcPool first launched without vaults. If your wallet still holds rUSDC from that first deployment, the
+        ZAROAT DEFI first launched without vaults. If your wallet still holds rUSDC from that first deployment, the
         Withdrawals page shows a card with its value and a button to withdraw everything from it. Then stake again in
         the current pool.
       </p>

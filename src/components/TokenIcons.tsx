@@ -9,7 +9,7 @@ export function RusdcIcon({ size = 22 }: { size?: number }) {
   return (
     <span
       className="relative inline-flex items-center justify-center rounded-full"
-      style={{ width: size, height: size, background: 'linear-gradient(145deg, #35b6ff, #0a63c9)' }}
+      style={{ width: size, height: size, background: 'linear-gradient(145deg, #e08af5, #8d3fb3)' }}
       aria-hidden="true"
     >
       <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none">

@@ -1,8 +1,11 @@
+import { AiCopilot } from '@/components/AiCopilot'
 import { usePoolData } from '@/hooks/usePoolData'
 import { DocsApp } from '@/docs/DocsApp'
 import { usePath } from '@/lib/router'
 import { TopNav } from '@/components/TopNav'
+import { BridgePage } from '@/pages/BridgePage'
 import { EarnPage } from '@/pages/EarnPage'
+import { IntelligencePage } from '@/pages/IntelligencePage'
 import { RewardsPage } from '@/pages/RewardsPage'
 import { StakePage } from '@/pages/StakePage'
 import { SwapPage } from '@/pages/SwapPage'
@@ -10,7 +13,12 @@ import { WithdrawalsPage } from '@/pages/WithdrawalsPage'
 
 export default function App() {
   const path = usePath()
-  return path === '/docs' || path.startsWith('/docs/') ? <DocsApp /> : <AppShell path={path} />
+  return (
+    <>
+      {path === '/docs' || path.startsWith('/docs/') ? <DocsApp /> : <AppShell path={path} />}
+      <AiCopilot />
+    </>
+  )
 }
 
 function AppShell({ path }: { path: string }) {
@@ -40,12 +48,16 @@ function AppShell({ path }: { path: string }) {
           <EarnPage {...pageProps} />
         ) : path === '/swap' ? (
           <SwapPage {...pageProps} />
+        ) : path === '/intelligence' ? (
+          <IntelligencePage />
+        ) : path === '/bridge' ? (
+          <BridgePage />
         ) : path === '/withdrawals' ? (
-          <WithdrawalsPage {...pageProps} />
+          <WithdrawalsPage key={window.location.search} {...pageProps} />
         ) : path === '/rewards' ? (
           <RewardsPage {...pageProps} />
         ) : (
-          <StakePage {...pageProps} />
+          <StakePage key={window.location.search} {...pageProps} />
         )}
       </main>
     </div>

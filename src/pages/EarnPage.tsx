@@ -22,10 +22,10 @@ export function EarnPage({ data, isLoading, refetch }: PageProps) {
           Earn
         </h1>
         <p className="mx-auto mt-2 max-w-md text-sm text-pretty" style={{ color: 'var(--text-2)' }}>
-          Put USDC to work in the ArcPool vault and earn rewards onchain.
+          Put USDC to work in the ZAROAT DEFI vault and earn rewards onchain.
         </p>
         <Link to="/" className="link mt-1 inline-block text-sm">
-          How ArcPool works
+          How ZAROAT DEFI works
         </Link>
       </div>
 
@@ -52,7 +52,7 @@ export function EarnPage({ data, isLoading, refetch }: PageProps) {
       <section className="card relative overflow-hidden p-6 sm:p-7" aria-labelledby="vault-title">
         <div
           className="pointer-events-none absolute -right-10 -top-10 size-64 rounded-full"
-          style={{ background: 'radial-gradient(circle, rgba(0,163,255,0.28), transparent 70%)' }}
+          style={{ background: 'radial-gradient(circle, rgba(201,108,232,0.3), transparent 70%)' }}
         />
         <CubeArt className="pointer-events-none absolute right-2 top-3 size-28 sm:right-6 sm:size-32" />
 
@@ -69,7 +69,7 @@ export function EarnPage({ data, isLoading, refetch }: PageProps) {
             </span>
           </div>
           <p className="mt-3 max-w-[62%] text-sm text-pretty" style={{ color: 'var(--text-2)' }}>
-            EarnUSDC is the ArcPool vault. Deposit USDC, hold rUSDC, and redeem any time at the pool rate.
+            EarnUSDC is the ZAROAT DEFI vault. Deposit USDC, hold rUSDC, and redeem any time at the pool rate.
           </p>
 
           <div className="my-6 h-px" style={{ background: 'var(--border)' }} />

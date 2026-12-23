@@ -12,13 +12,13 @@ interface Heading {
 
 function Brand() {
   return (
-    <Link to="/docs" className="flex items-center gap-3" aria-label="ArcPool docs home">
+    <Link to="/docs" className="flex items-center gap-3" aria-label="ZAROAT DEFI docs home">
       <svg width="24" height="24" viewBox="0 0 26 26" fill="none" aria-hidden="true">
         <path d="M3 21C3 11 7.5 4 13 4s10 7 10 17" stroke="var(--primary)" strokeWidth="3.2" strokeLinecap="round" />
         <circle cx="13" cy="19" r="3.2" fill="var(--primary)" />
       </svg>
-      <span className="text-sm font-extrabold tracking-[0.28em]" style={{ color: 'var(--text)' }}>
-        ARCPOOL
+      <span className="text-sm font-extrabold tracking-[0.16em]" style={{ color: 'var(--text)' }}>
+        ZAROAT DEFI
       </span>
       <span
         className="rounded-md px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider"
@@ -184,7 +184,7 @@ export function DocsLayout({ path, children }: { path: string; children: ReactNo
             <Link
               to="/"
               aria-label="Launch app"
-              className="flex min-h-10 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm font-bold text-white sm:px-4"
+              className="flex min-h-10 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm font-bold text-[color:var(--on-primary)] sm:px-4"
               style={{ background: 'var(--primary)' }}
             >
               <BookOpen className="size-4" /> <span className="hidden sm:inline">Launch app</span>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { SwapEstimate } from '@circle-fin/app-kit'
 import type { EIP1193Provider, Hash } from 'viem'
@@ -6,8 +6,9 @@ import { useAccount } from 'wagmi'
 import { toast } from 'sonner'
 import { Amount } from '@/onchain-money'
 import { parseOnchainError } from '@/lib/format'
+import { useDebounced } from './useDebounced'
 import { getKit } from '@/lib/kit'
-import { MAX_SPLITS, isNoRouteError, multiplyAmount, splitAmount, type FallbackPlan } from '@/lib/swapPlan'
+import { MAX_SPLITS, MIN_SPLIT_CHUNK, isNoRouteError, multiplyAmount, splitAmount, type FallbackPlan } from '@/lib/swapPlan'
 import { APPKIT_TOKENS, tokenBySymbol, type SwapSymbol, type SwapToken } from '@/lib/tokens'
 
 const SWAP_CHAIN = 'Arc_Testnet'
@@ -22,15 +23,6 @@ function useAdapter() {
   }, [connector])
 }
 
-function useDebounced<T>(value: T, delayMs: number): T {
-  const [debounced, setDebounced] = useState(value)
-  useEffect(() => {
-    const id = window.setTimeout(() => setDebounced(value), delayMs)
-    return () => window.clearTimeout(id)
-  }, [value, delayMs])
-  return debounced
-}
-
 interface QuoteArgs {
   from: SwapToken
   to: SwapToken
@@ -42,7 +34,7 @@ interface QuoteArgs {
 export function quoteErrorText(error: unknown): string {
   const message = error instanceof Error ? error.message.toLowerCase() : ''
   if (message.includes('no route') || message.includes('not found')) {
-    return 'No liquidity route for this pair and amount right now. Try a different amount or pair.'
+    return 'No pool can fill this amount right now. Testnet pools only take orders inside a size range, so try a larger or a smaller amount.'
   }
   return 'Could not get a quote. Please try again.'
 }
@@ -126,6 +118,8 @@ export function useFallbackPlan({ from, to, amountIn, slippageBps, enabled }: Fa
       for (let parts = 2; parts <= MAX_SPLITS; parts += 1) {
         const split = splitAmount(amountIn, from, parts)
         if (!split) break
+        // Splitting is for orders that are too big for one pool. Cutting a small order into dust is only extra fees.
+        if (Number(split.chunk) < MIN_SPLIT_CHUNK[from.symbol]) break
         try {
           const one = await estimate(tokenIn, tokenOut, split.chunk)
           return {
@@ -255,6 +249,7 @@ export function useMarketExecute(onDone: () => void) {
         onDone()
         return true
       } catch (error) {
+        console.error('Swap failed', error)
         const message = parseOnchainError(error)
         if (message) toast.error(message)
         return false
@@ -318,6 +313,7 @@ export function useMarketExecute(onDone: () => void) {
         onDone()
         return true
       } catch (error) {
+        console.error('Swap failed', error)
         const message = error instanceof Error && error.message.includes('still settling') ? error.message : parseOnchainError(error)
         if (tally.completed > 0) {
           toast.error(`${tally.completed} of ${total} swaps completed. ${message ?? 'The next swap failed.'}`)

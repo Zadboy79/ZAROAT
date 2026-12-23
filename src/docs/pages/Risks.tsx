@@ -4,12 +4,12 @@ export function Risks() {
   return (
     <>
       <Lead>
-        ArcPool is a test-network product. This page lists what can go wrong and says plainly what has been checked and
+        ZAROAT DEFI is a test-network product. This page lists what can go wrong and says plainly what has been checked and
         what has not.
       </Lead>
 
       <Callout tone="warn" title="Use test funds only">
-        ArcPool is deployed on Arc Testnet. Do not treat it as production, and do not use it as the basis for a mainnet
+        ZAROAT DEFI is deployed on Arc Testnet. Do not treat it as production, and do not use it as the basis for a mainnet
         deployment without your own independent review.
       </Callout>
 

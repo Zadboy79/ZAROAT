@@ -32,7 +32,7 @@ export function Overview() {
   return (
     <>
       <Lead>
-        ArcPool is a liquid staking pool for USDC on {chain.name}. You stake USDC and receive rUSDC. Each rUSDC can be
+        ZAROAT DEFI is a liquid staking pool for USDC on {chain.name}. You stake USDC and receive rUSDC. Each rUSDC can be
         redeemed for more USDC over time as the pool earns, and you can hold, transfer or redeem it whenever you like.
       </Lead>
 
@@ -52,7 +52,7 @@ export function Overview() {
         Live values read from the pool contract.
       </p>
 
-      <H2>What ArcPool does</H2>
+      <H2>What ZAROAT DEFI does</H2>
       <ul>
         <li>
           <strong>Stake USDC, get rUSDC.</strong> rUSDC is an ERC-4626 share token. Your balance stays the same while its
@@ -74,7 +74,7 @@ export function Overview() {
 
       <H2>At a glance</H2>
       <Table
-        head={['', 'ArcPool']}
+        head={['', 'ZAROAT DEFI']}
         rows={[
           ['Network', `${chain.name} (chain id ${chain.chainId})`],
           ['Staked asset', 'USDC, the ERC-20 interface with 6 decimals'],
@@ -86,7 +86,7 @@ export function Overview() {
       />
 
       <Callout tone="warn" title="Testnet only">
-        ArcPool runs on {chain.name} with test USDC. It has had an automated review and a test suite, not a professional
+        ZAROAT DEFI runs on {chain.name} with test USDC. It has had an automated review and a test suite, not a professional
         audit. Read <Link to="/docs/risks" className="link">Risks and limits</Link> before you put in anything you care
         about.
       </Callout>

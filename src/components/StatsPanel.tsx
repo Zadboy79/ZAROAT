@@ -19,7 +19,7 @@ function Row({ label, value, tone }: { label: string; value: string; tone?: 'suc
   )
 }
 
-export function StatsPanel({ data, isLoading, nowSeconds }: { data: PoolData; isLoading: boolean; nowSeconds: number }) {
+export function StatsPanel({ data, isLoading, nowSeconds, className = 'mt-12' }: { data: PoolData; isLoading: boolean; nowSeconds: number; className?: string }) {
   const dash = isLoading ? '...' : '--'
   const usdc = (raw?: bigint, digits = 2) => (raw === undefined ? dash : `${formatFixed(raw, USDC_DECIMALS, digits)} USDC`)
 
@@ -28,10 +28,10 @@ export function StatsPanel({ data, isLoading, nowSeconds }: { data: PoolData; is
   const apr = data.streamAprBps !== undefined ? formatApr(data.streamAprBps) : dash
 
   return (
-    <section className="mt-12" aria-labelledby="stats-title">
+    <section className={className} aria-labelledby="stats-title">
       <div className="mb-4 flex items-end justify-between">
         <h2 id="stats-title" className="text-xl font-extrabold" style={{ color: 'var(--text)' }}>
-          Statistics of the ArcPool protocol
+          Protocol statistics
         </h2>
         <a
           href={buildAddressExplorerUrl(CHAIN_ID, POOL_ADDRESS)}
@@ -44,7 +44,7 @@ export function StatsPanel({ data, isLoading, nowSeconds }: { data: PoolData; is
       </div>
       <dl className="card divide-y px-6 py-2" style={{ borderColor: 'var(--border)' }}>
         <Row label="Reward rate (APR, current stream)" value={apr} tone={streaming ? 'success' : undefined} />
-        <Row label="Total staked with ArcPool" value={usdc(data.totalAssets)} />
+        <Row label="Total staked with ZAROAT DEFI" value={usdc(data.totalAssets)} />
         <Row
           label="rUSDC supply"
           value={data.totalSupply === undefined ? dash : `${formatFixed(data.totalSupply, SHARE_DECIMALS, 2)} rUSDC`}

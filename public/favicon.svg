@@ -1,16 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#1f2330"/>
-      <stop offset="1" stop-color="#14161c"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="32" cy="58" r="34" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#00a3ff" stop-opacity="0.35"/>
-      <stop offset="1" stop-color="#00a3ff" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
-  <rect width="64" height="64" rx="15" fill="url(#glow)"/>
-  <path d="M13 50C13 27 21.5 12 32 12s19 15 19 38" stroke="#00a3ff" stroke-width="7" stroke-linecap="round"/>
-  <circle cx="32" cy="45" r="7" fill="#00a3ff"/>
+  <rect width="64" height="64" rx="15" fill="#16171c"/>
+  <svg x="8" y="8" width="48" height="48" viewBox="59 440 400 400" fill="#c96ce8">
+    <path fill-rule="evenodd" d="M102 447 L259 621 L416 447 V688 L372 733 V567 L259 693 L147 567 V733 L102 684 Z" />
+    <path fill-rule="evenodd" d="M169 628 L259 722 L186 777 L169 758 Z M171 651 L182 640 L195 652 L183 665 Z" />
+    <path fill-rule="evenodd" d="M349 628 L259 722 L332 777 L349 758 Z M347 651 L336 640 L323 652 L335 665 Z" />
+    <path d="M202 793 L259 731 L316 793 L282 833 L237 833 Z" />
+  </svg>
 </svg>

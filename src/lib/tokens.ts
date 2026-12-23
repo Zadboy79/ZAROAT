@@ -36,7 +36,7 @@ export const SWAP_TOKENS: readonly SwapToken[] = [
     decimals: 8,
     kitSymbol: 'CIRBTC',
   },
-  { symbol: 'rUSDC', name: 'ArcPool USDC', address: POOL_ADDRESS, decimals: SHARE_DECIMALS },
+  { symbol: 'rUSDC', name: 'ZAROAT staked USDC', address: POOL_ADDRESS, decimals: SHARE_DECIMALS },
 ]
 
 /** Tokens Circle App Kit can swap on Arc. The Swap page offers only these. */

@@ -1,0 +1,40 @@
+import { aiStatus, chat, sanitizeMessages } from './ai'
+import { chartResponse, poolsResponse } from './llama'
+
+const hits = new Map<string, number[]>()
+const CHAT_LIMIT = 20
+const CHAT_WINDOW_MS = 60_000
+
+/** A small per-client limit on the AI endpoint, so a leaked URL cannot run up the provider bill. */
+function allowChat(request: Request): boolean {
+  const client = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local'
+  const now = Date.now()
+  const recent = (hits.get(client) ?? []).filter((t) => now - t < CHAT_WINDOW_MS)
+  if (recent.length >= CHAT_LIMIT) return false
+  recent.push(now)
+  hits.set(client, recent)
+  if (hits.size > 2_000) hits.clear()
+  return true
+}
+
+const jsonResponse = (body: unknown, status = 200): Response =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
+
+/** Routes every /api request. Returns undefined for paths this server does not own. */
+export async function handleApi(request: Request): Promise<Response | undefined> {
+  const url = new URL(request.url)
+  if (url.pathname === '/api/llama/pools' && request.method === 'GET') return poolsResponse()
+  if (url.pathname === '/api/llama/chart' && request.method === 'GET') return chartResponse(url.searchParams.get('id'))
+  if (url.pathname === '/api/ai/status' && request.method === 'GET') return jsonResponse(aiStatus())
+  if (url.pathname === '/api/ai/chat' && request.method === 'POST') {
+    if (aiStatus().mode !== 'llm') return jsonResponse({ error: 'No AI provider is configured' }, 503)
+    if (!allowChat(request)) return jsonResponse({ error: 'Too many requests. Wait a moment.' }, 429)
+    try {
+      const body = (await request.json()) as { messages?: unknown }
+      return jsonResponse(await chat(sanitizeMessages(body.messages)))
+    } catch (error) {
+      return jsonResponse({ error: error instanceof Error ? error.message : 'The assistant failed' }, 502)
+    }
+  }
+  return undefined
+}

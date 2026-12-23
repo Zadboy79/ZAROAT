@@ -9,9 +9,10 @@ export function ThemedConnectKit({ children }: { children: ReactNode }) {
     <ConnectKitProvider
       mode={theme}
       customTheme={{
-        '--ck-font-family': "'Manrope', sans-serif",
-        '--ck-primary-button-background': '#00a3ff',
-        '--ck-accent-color': '#00a3ff',
+        '--ck-font-family': "'Sora', sans-serif",
+        '--ck-primary-button-background': '#c96ce8',
+        '--ck-primary-button-color': '#1a0d22',
+        '--ck-accent-color': '#c96ce8',
       }}
     >
       {children}

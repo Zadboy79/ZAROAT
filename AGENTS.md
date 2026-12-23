@@ -1,4 +1,4 @@
-# ArcPool
+# ZAROAT DEFI
 
 > Built with Arc Studio - money-powered apps in minutes
 
@@ -8,7 +8,7 @@ This is the **project memory** - what Arc Studio remembers about building this a
 
 ## What This App Does
 
-ArcPool: Rocket Pool style liquid staking for USDC on Arc Testnet. Users stake USDC and receive rUSDC (ERC-4626, 12 decimals). Rewards are added by anyone via addRewards and vest linearly (weighted-average schedule, 24h base) so deposit-before-reward sandwiching earns nothing. Unstaking is instant and never pausable.
+ZAROAT DEFI (contract name ArcPool): Rocket Pool style liquid staking for USDC on Arc Testnet. Users stake USDC and receive rUSDC (ERC-4626, 12 decimals). Rewards are added by anyone via addRewards and vest linearly (weighted-average schedule, 24h base) so deposit-before-reward sandwiching earns nothing. Unstaking is instant and never pausable.
 
 ## Deployed contracts
 
@@ -49,3 +49,14 @@ ArcPool: Rocket Pool style liquid staking for USDC on Arc Testnet. Users stake U
 bun install
 bun run dev
 ```
+
+## Bridge
+
+- `/bridge` page (src/pages/BridgePage.tsx, hooks/useBridge.ts, lib/bridgeChains.ts): Circle App Kit CCTP bridge for USDC between testnets, with the forwarding service so no destination gas is needed. Wagmi config lists the source chains for balance reads. Add a chain in lib/bridgeChains.ts and config.ts.
+- The product is named ZAROAT DEFI. The Solidity contract and onchain token names (ArcPool, rUSDC) are unchanged because they are deployed.
+
+## Intelligence
+
+- `/intelligence` page (src/pages/IntelligencePage.tsx, src/intelligence/*): mainnet USDC yield research from DeFiLlama, optimizer, backtests, guardian and stress tests. Engines are pure TypeScript in src/intelligence and tested in tests/. They never depend on the LLM.
+- Server code in src/server (DeFiLlama proxy with cache, LLM proxy for OpenAI, DeepSeek or Gemini). Dev: `bun run api` on port 3001, Vite proxies /api. Vercel: api/*.js wrap the generated api/_routes.mjs (`bun run build:api`).
+- Assistant tools run in the browser against live data; the server only talks to the model. Keys stay server-side: OPENAI_API_KEY, DEEPSEEK_API_KEY, GEMINI_API_KEY.

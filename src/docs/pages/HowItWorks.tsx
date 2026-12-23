@@ -4,7 +4,7 @@ export function HowItWorks() {
   return (
     <>
       <Lead>
-        ArcPool is an ERC-4626 vault with two extra ideas: new stakers pay the full price including unvested value, and
+        ZAROAT DEFI is an ERC-4626 vault with two extra ideas: new stakers pay the full price including unvested value, and
         everything the pool earns is released gradually.
       </Lead>
 

@@ -28,12 +28,12 @@ export function UpdatePoolBanner({ data, refetch }: { data: PoolData; refetch: (
 
   return (
     <section
-      className="card mt-6 flex flex-col gap-4 p-5 sm:flex-row sm:items-center"
+      className="card mb-6 flex flex-col gap-4 p-5 sm:flex-row sm:items-center"
       aria-label="Pool needs an update"
     >
       <span
         className="flex size-10 shrink-0 items-center justify-center rounded-full"
-        style={{ background: 'rgba(0,163,255,0.14)', color: 'var(--primary)' }}
+        style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}
       >
         <Sprout className="size-5" aria-hidden />
       </span>

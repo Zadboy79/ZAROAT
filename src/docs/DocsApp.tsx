@@ -11,6 +11,8 @@ import { RewardSources } from './pages/RewardSources'
 import { Rewards } from './pages/Rewards'
 import { Risks } from './pages/Risks'
 import { Staking } from './pages/Staking'
+import { Bridge } from './pages/Bridge'
+import { Intelligence } from './pages/Intelligence'
 import { Swap } from './pages/Swap'
 import { DOC_PAGES } from './nav'
 
@@ -22,6 +24,10 @@ function Page({ path }: { path: string }) {
       return <Staking />
     case '/docs/swap':
       return <Swap />
+    case '/docs/intelligence':
+      return <Intelligence />
+    case '/docs/bridge':
+      return <Bridge />
     case '/docs/rewards':
       return <Rewards />
     case '/docs/how-it-works':
@@ -47,9 +53,9 @@ export function DocsApp() {
 
   useEffect(() => {
     const page = DOC_PAGES.find((item) => item.path === known)
-    document.title = `${page?.title ?? 'Docs'} | ArcPool Docs`
+    document.title = `${page?.title ?? 'Docs'} | ZAROAT DEFI Docs`
     return () => {
-      document.title = 'ArcPool | Stake USDC on Arc'
+      document.title = 'ZAROAT DEFI | Stake USDC on Arc'
     }
   }, [known])
 

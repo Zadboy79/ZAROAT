@@ -64,5 +64,7 @@ export default defineConfig({
   server: {
     allowedHosts: true,
     cors: true,
+    // The Intelligence features call /api/*: the DeFiLlama proxy and the AI proxy (bun run api).
+    proxy: { '/api': { target: `http://localhost:${process.env.API_PORT || 3001}`, changeOrigin: true } },
   },
 })

@@ -8,7 +8,7 @@ export function GettingStarted() {
 
       <H2>Before you begin</H2>
       <ul>
-        <li>A browser wallet such as MetaMask. ArcPool connects to injected wallets.</li>
+        <li>A browser wallet such as MetaMask. ZAROAT DEFI connects to injected wallets.</li>
         <li>
           Test USDC on Arc Testnet. Request it from the Circle faucet at faucet.circle.com and pick Arc Testnet. Gas on
           Arc is paid in USDC too, so one balance covers both.
