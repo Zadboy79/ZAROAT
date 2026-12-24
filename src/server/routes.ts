@@ -3,6 +3,8 @@ import { keeperStatus, runKeeper } from './keeper'
 import { chartResponse, poolsResponse } from './llama'
 
 const hits = new Map<string, number[]>()
+let lastPoke = 0
+const POKE_COOLDOWN_MS = 120_000
 const CHAT_LIMIT = 20
 const CHAT_WINDOW_MS = 60_000
 
@@ -27,6 +29,14 @@ export async function handleApi(request: Request): Promise<Response | undefined>
   if (url.pathname === '/api/llama/pools' && request.method === 'GET') return poolsResponse()
   if (url.pathname === '/api/llama/chart' && request.method === 'GET') return chartResponse(url.searchParams.get('id'))
   if (url.pathname === '/api/keeper/status' && request.method === 'GET') return jsonResponse(await keeperStatus())
+  if (url.pathname === '/api/keeper/poke' && request.method === 'POST') {
+    // Open to anyone because sync() is public anyway. A cooldown keeps it from being a load vector, and the keeper
+    // only sends a transaction when enough is actually waiting, so repeated calls cost nothing but a read.
+    const now = Date.now()
+    if (now - lastPoke < POKE_COOLDOWN_MS) return jsonResponse({ status: 'cooldown' })
+    lastPoke = now
+    return jsonResponse(await runKeeper())
+  }
   if (url.pathname === '/api/keeper/run' && (request.method === 'GET' || request.method === 'POST')) {
     // Only a caller holding CRON_SECRET may trigger a pass. Without a secret configured, nobody can.
     const secret = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.CRON_SECRET

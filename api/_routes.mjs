@@ -22453,6 +22453,8 @@ function historyPayload(id, cache, stale) {
 
 // src/server/routes.ts
 var hits = /* @__PURE__ */ new Map();
+var lastPoke = 0;
+var POKE_COOLDOWN_MS = 12e4;
 var CHAT_LIMIT = 20;
 var CHAT_WINDOW_MS = 6e4;
 function allowChat(request) {
@@ -22471,6 +22473,12 @@ async function handleApi(request) {
   if (url.pathname === "/api/llama/pools" && request.method === "GET") return poolsResponse();
   if (url.pathname === "/api/llama/chart" && request.method === "GET") return chartResponse(url.searchParams.get("id"));
   if (url.pathname === "/api/keeper/status" && request.method === "GET") return jsonResponse(await keeperStatus());
+  if (url.pathname === "/api/keeper/poke" && request.method === "POST") {
+    const now = Date.now();
+    if (now - lastPoke < POKE_COOLDOWN_MS) return jsonResponse({ status: "cooldown" });
+    lastPoke = now;
+    return jsonResponse(await runKeeper());
+  }
   if (url.pathname === "/api/keeper/run" && (request.method === "GET" || request.method === "POST")) {
     const secret = globalThis.process?.env?.CRON_SECRET;
     if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) return jsonResponse({ error: "Unauthorized" }, 401);

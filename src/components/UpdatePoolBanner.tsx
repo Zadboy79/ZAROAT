@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Sprout } from 'lucide-react'
 import { useWriteContract } from 'wagmi'
@@ -36,6 +37,23 @@ export function UpdatePoolBanner({ data, refetch }: { data: PoolData; refetch: (
 
   const lendable = data.rebalanceAmount ?? 0n
   const pending = data.pendingYield ?? 0n
+  const hasWork = lendable > 0n || pending > 0n
+
+  // Whoever opens the page nudges the keeper once, so the pool is updated without a schedule. The server decides
+  // whether anything is worth sending; the page then re-reads the pool.
+  const refetchRef = useRef(refetch)
+  const poked = useRef(false)
+  useEffect(() => {
+    refetchRef.current = refetch
+  }, [refetch])
+  useEffect(() => {
+    if (!autoUpdate || !hasWork || poked.current) return
+    poked.current = true
+    void fetch('/api/keeper/poke', { method: 'POST' })
+      .then(() => new Promise((resolve) => window.setTimeout(resolve, 8_000)))
+      .then(() => void refetchRef.current())
+      .catch(() => undefined)
+  }, [autoUpdate, hasWork])
   if (lendable === 0n && pending === 0n) return null
 
   const usdc = (raw: bigint, digits = 2) => `${formatFixed(raw, USDC_DECIMALS, digits)} USDC`
