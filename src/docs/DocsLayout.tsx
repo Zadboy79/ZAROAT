@@ -13,7 +13,7 @@ interface Heading {
 function Brand() {
   return (
     <Link to="/docs" className="flex items-center gap-3" aria-label="ZAROAT DEFI docs home">
-     <img src="/logo.png" alt="ZAROAT" width="28" height="28" />
+     <img src="/logo.jpg" alt="ZAROAT" width="28" height="28" />
       <span className="text-sm font-extrabold tracking-[0.16em]" style={{ color: 'var(--text)' }}>
         ZAROAT DEFI
       </span>
