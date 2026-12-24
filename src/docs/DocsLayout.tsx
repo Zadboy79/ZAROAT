@@ -13,10 +13,7 @@ interface Heading {
 function Brand() {
   return (
     <Link to="/docs" className="flex items-center gap-3" aria-label="ZAROAT DEFI docs home">
-      <svg width="24" height="24" viewBox="0 0 26 26" fill="none" aria-hidden="true">
-        <path d="M3 21C3 11 7.5 4 13 4s10 7 10 17" stroke="var(--primary)" strokeWidth="3.2" strokeLinecap="round" />
-        <circle cx="13" cy="19" r="3.2" fill="var(--primary)" />
-      </svg>
+     <img src="/logo.png" alt="ZAROAT" width="28" height="28" />
       <span className="text-sm font-extrabold tracking-[0.16em]" style={{ color: 'var(--text)' }}>
         ZAROAT DEFI
       </span>
