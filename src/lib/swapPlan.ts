@@ -57,3 +57,28 @@ export function multiplyAmount(value: string, token: SwapToken, times: number): 
     return String(Number(value) * times)
   }
 }
+
+/**
+ * Turns the `amountOut` of a finished swap into a decimal string. App Kit documents base units ('99500000') but the
+ * live service has returned a decimal ('2.027943'), and reading either as the other crashed a swap that had already
+ * gone through. A value with a point is a decimal. A whole number is read as base units unless that falls below the
+ * guaranteed `minimum`, in which case it can only have been a whole decimal. Returns undefined if it cannot be read.
+ */
+export function amountOutText(value: string | undefined, token: SwapToken, minimum?: string): string | undefined {
+  if (!value) return undefined
+  const text = value.trim()
+  try {
+    if (/^\d+\.\d+$/.test(text)) return Amount.parse(text, token.decimals).toString()
+    if (/^\d+$/.test(text)) {
+      const asRaw = Amount.fromRaw(BigInt(text), token.decimals)
+      if (minimum === undefined) return asRaw.toString()
+      const floor = Amount.parse(minimum, token.decimals).raw
+      if (asRaw.raw >= floor) return asRaw.toString()
+      const asHuman = Amount.parse(text, token.decimals)
+      return asHuman.raw >= floor ? asHuman.toString() : asRaw.toString()
+    }
+  } catch {
+    // Unreadable amounts are reported as unknown, never thrown.
+  }
+  return undefined
+}

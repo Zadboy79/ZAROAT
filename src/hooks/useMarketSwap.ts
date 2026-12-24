@@ -4,11 +4,10 @@ import type { SwapEstimate } from '@circle-fin/app-kit'
 import type { EIP1193Provider, Hash } from 'viem'
 import { useAccount } from 'wagmi'
 import { toast } from 'sonner'
-import { Amount } from '@/onchain-money'
 import { parseOnchainError } from '@/lib/format'
 import { useDebounced } from './useDebounced'
 import { getKit } from '@/lib/kit'
-import { MAX_SPLITS, MIN_SPLIT_CHUNK, isNoRouteError, multiplyAmount, splitAmount, type FallbackPlan } from '@/lib/swapPlan'
+import { MAX_SPLITS, MIN_SPLIT_CHUNK, amountOutText, isNoRouteError, multiplyAmount, splitAmount, type FallbackPlan } from '@/lib/swapPlan'
 import { APPKIT_TOKENS, tokenBySymbol, type SwapSymbol, type SwapToken } from '@/lib/tokens'
 
 const SWAP_CHAIN = 'Arc_Testnet'
@@ -238,11 +237,8 @@ export function useMarketExecute(onDone: () => void) {
         })
         if (result.txHash) setLastHash(result.txHash as Hash)
         if (result.progress.status === 'DONE') {
-          toast.success(
-            result.amountOut
-              ? `Swapped. You received ${Amount.fromRaw(BigInt(result.amountOut), to.decimals).toString()} ${to.symbol}.`
-              : 'Swap complete.',
-          )
+          const received = amountOutText(result.amountOut, to)
+          toast.success(received ? `Swapped. You received ${received} ${to.symbol}.` : 'Swap complete.')
         } else {
           toast.message('Swap submitted. It is still settling.')
         }
@@ -293,16 +289,11 @@ export function useMarketExecute(onDone: () => void) {
           setProgress('Swap 1 of 2...')
           const first = await run(tokenIn, hop.kitSymbol, plan.legs[0].amountIn)
           // Use what the first swap really paid out; fall back to its guaranteed minimum.
-          const received = first.amountOut
-            ? Amount.fromRaw(BigInt(first.amountOut), hop.decimals).toString()
-            : plan.legs[0].stopLimit.amount
+          const received = amountOutText(first.amountOut, hop, plan.legs[0].stopLimit.amount) ?? plan.legs[0].stopLimit.amount
           setProgress('Swap 2 of 2...')
           const second = await run(hop.kitSymbol, tokenOut, received)
-          toast.success(
-            second.amountOut
-              ? `Swapped in 2 steps. You received ${Amount.fromRaw(BigInt(second.amountOut), to.decimals).toString()} ${to.symbol}.`
-              : 'Both swaps complete.',
-          )
+          const final = amountOutText(second.amountOut, to, plan.minOut)
+          toast.success(final ? `Swapped in 2 steps. You received ${final} ${to.symbol}.` : 'Both swaps complete.')
         } else {
           for (let index = 1; index <= plan.parts; index += 1) {
             setProgress(`Swap ${index} of ${plan.parts}...`)

@@ -29,9 +29,32 @@ export function formatDuration(totalSeconds: number): string {
   return 'under 1m'
 }
 
+/** Numeric `code` values anywhere in an error and its causes (wallets and RPC nodes put them in different places). */
+function errorCodes(error: unknown): number[] {
+  const codes: number[] = []
+  let current: unknown = error
+  for (let depth = 0; depth < 6 && typeof current === 'object' && current !== null; depth += 1) {
+    const code = (current as { code?: unknown }).code
+    if (typeof code === 'number') codes.push(code)
+    current = (current as { cause?: unknown }).cause
+  }
+  return codes
+}
+
 export function parseOnchainError(error: unknown): string | null {
   const message = (error instanceof Error ? error.message : String(error)).toLowerCase()
-  if (message.includes('user rejected') || message.includes('user denied')) return null
+  const codes = errorCodes(error)
+  if (message.includes('user rejected') || message.includes('user denied') || codes.includes(4001)) return null
+  // -32002: the wallet already has a request open (often a hidden pop-up) and will not take another.
+  if (codes.includes(-32002) || message.includes('requested resource') || message.includes('already pending') || message.includes('request already')) {
+    return 'Your wallet already has a request waiting. Open the wallet, confirm or reject it, then try again.'
+  }
+  if (codes.includes(4900) || codes.includes(4901) || message.includes('chain disconnected') || message.includes('provider is disconnected')) {
+    return 'Your wallet lost its connection to the network. Reconnect it and try again.'
+  }
+  if (message.includes('nonce too low') || message.includes('replacement transaction underpriced') || message.includes('already known')) {
+    return 'An earlier transaction from your wallet is still pending. Wait for it to finish or speed it up in the wallet, then try again.'
+  }
   if (message.includes('receipt-timeout')) {
     return 'Your transaction was sent but is not confirmed yet. Check your wallet or the explorer before trying again.'
   }

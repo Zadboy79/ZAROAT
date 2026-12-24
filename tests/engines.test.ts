@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test'
+import { amountOutText } from '../src/lib/swapPlan'
+import type { SwapToken } from '../src/lib/tokens'
 import { runBacktest } from '../src/intelligence/backtest'
 import { assessArcPool } from '../src/intelligence/arcGuardian'
 import { assessPool } from '../src/intelligence/guardian'
@@ -223,5 +225,17 @@ describe('Arc pool guardian and pool selection', () => {
     expect(result.allocations.every((a) => a.risk.level !== 'Critical')).toBe(true)
     const invested = result.allocations.reduce((s, a) => s + a.weight, 0)
     expect(invested + result.reserveWeight).toBeCloseTo(1, 9)
+  })
+})
+
+describe('swap result amounts', () => {
+  const eurc = { symbol: 'EURC', decimals: 6 } as SwapToken
+  test('reads both a decimal and base units, and never throws', () => {
+    expect(amountOutText('2.027943', eurc)).toBe('2.027943')
+    expect(amountOutText('99500000', eurc)).toBe('99.5')
+    expect(amountOutText('3', eurc, '2.9')).toBe('3')
+    expect(amountOutText(undefined, eurc)).toBeUndefined()
+    expect(amountOutText('abc', eurc)).toBeUndefined()
+    expect(amountOutText('1.1234567891', eurc)).toBeUndefined()
   })
 })
