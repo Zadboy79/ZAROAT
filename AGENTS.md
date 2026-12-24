@@ -60,3 +60,8 @@ bun run dev
 - `/intelligence` page (src/pages/IntelligencePage.tsx, src/intelligence/*): mainnet USDC yield research from DeFiLlama, optimizer, backtests, guardian and stress tests. Engines are pure TypeScript in src/intelligence and tested in tests/. They never depend on the LLM.
 - Server code in src/server (DeFiLlama proxy with cache, LLM proxy for OpenAI, DeepSeek or Gemini). Dev: `bun run api` on port 3001, Vite proxies /api. Vercel: api/*.js wrap the generated api/_routes.mjs (`bun run build:api`).
 - Assistant tools run in the browser against live data; the server only talks to the model. Keys stay server-side: OPENAI_API_KEY, DEEPSEEK_API_KEY, GEMINI_API_KEY.
+
+## Pool keeper
+
+- src/server/keeper.ts sends the pool's public sync() when rebalanceAmount or pendingYield is at least KEEPER_MIN_USDC. Route: GET /api/keeper/run (needs `Authorization: Bearer $CRON_SECRET`), GET /api/keeper/status (public: enabled and address). Scheduled by .github/workflows/keeper.yml (needs repo secrets KEEPER_URL, CRON_SECRET) and a daily Vercel cron.
+- The keeper key lives only in .env / host env. Never print it. The keeper wallet holds testnet gas only.

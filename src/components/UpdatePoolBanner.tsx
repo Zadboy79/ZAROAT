@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { Sprout } from 'lucide-react'
 import { useWriteContract } from 'wagmi'
 import { CHAIN_ID, POOL_ADDRESS, USDC_DECIMALS, poolAbi } from '@/lib/pool'
@@ -7,12 +8,31 @@ import type { PoolData } from '@/hooks/usePoolData'
 import { TxButton } from './TxButton'
 
 /**
- * Nothing runs the pool automatically: idle USDC is only lent to the vaults, and vault yield is only turned
- * into rewards, when someone sends an update. This banner shows when there is work waiting.
+ * Idle USDC is only lent to the vaults, and vault yield is only turned into rewards, when someone sends an
+ * update. A keeper wallet can send it on a schedule (see src/server/keeper.ts); without one, this banner and
+ * its button are how it gets done.
  */
+/** Asks the server whether a keeper wallet is set up to update the pool on a schedule. */
+function useKeeperEnabled(): boolean {
+  const { data } = useQuery({
+    queryKey: ['keeper-status'],
+    retry: false,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const response = await fetch('/api/keeper/status')
+      if (!response.ok) return false
+      const body = (await response.json()) as { enabled?: unknown; funded?: unknown }
+      // Only promise automatic updates when the keeper can actually pay for them.
+      return body.enabled === true && body.funded === true
+    },
+  })
+  return data === true
+}
+
 export function UpdatePoolBanner({ data, refetch }: { data: PoolData; refetch: () => unknown }) {
   const { writeContractAsync } = useWriteContract()
   const flow = useTxFlow(refetch)
+  const autoUpdate = useKeeperEnabled()
 
   const lendable = data.rebalanceAmount ?? 0n
   const pending = data.pendingYield ?? 0n
@@ -42,8 +62,12 @@ export function UpdatePoolBanner({ data, refetch }: { data: PoolData; refetch: (
           {lendable > 0n ? `${usdc(lendable)} is idle and not earning yet` : `${usdc(pending, 4)} of vault yield is waiting`}
         </p>
         <p className="mt-1 text-xs text-pretty" style={{ color: 'var(--text-2)' }}>
-          Nothing updates the pool by itself. Anyone can send the update: it lends idle USDC to the vaults
-          {pending > 0n ? ` and starts streaming ${usdc(pending, 4)} of waiting yield to stakers` : ''}.
+          {autoUpdate
+            ? 'Auto-update is on: a keeper wallet updates the pool every few minutes, so this clears by itself. You can also update it now.'
+            : 'Nothing updates the pool by itself. Anyone can send the update:'}{' '}
+          {autoUpdate ? '' : 'it lends idle USDC to the vaults'}
+          {!autoUpdate && pending > 0n ? ` and starts streaming ${usdc(pending, 4)} of waiting yield to stakers` : ''}
+          {autoUpdate ? '' : '.'}
         </p>
       </div>
       <div className="sm:w-44">

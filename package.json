@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "api": "bun run ./scripts/dev-api.ts",
-    "build:api": "esbuild src/server/routes.ts --bundle --platform=node --format=esm --target=node20 --outfile=api/_routes.mjs",
+    "build:api": "bun run ./scripts/build-api.ts",
     "test": "bun test tests",
     "deploy:self": "bun run ./scripts/self-deploy.ts",
     "compass:deploy": "bun run ./scripts/compass-deploy.ts",

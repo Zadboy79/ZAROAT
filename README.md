@@ -94,3 +94,11 @@ Server-side only, all optional (never prefix them with `VITE_`, never commit the
 - `OPENAI_API_KEY`, `OPENAI_MODEL` (default `gpt-4o-mini`): OpenAI for the assistant. Used first if several keys are set.
 - `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-2.0-flash`): Gemini for the assistant. Used last.
 - `API_PORT` (default `3001`): port of the local API server.
+- `KEEPER_PRIVATE_KEY`: a fresh wallet that pays gas to update the pool automatically. It only calls the public update; it holds no pool funds, just a little testnet USDC for gas.
+- `CRON_SECRET`: a long random string. The keeper endpoint refuses callers that do not send it as a Bearer token.
+- `KEEPER_MIN_USDC` (default `0.5`): the keeper does nothing unless at least this much is waiting.
+- `RPC_URL_Arc_Testnet`: optional RPC for the keeper instead of the public one.
+
+### Automatic pool update
+
+The keeper endpoint `/api/keeper/run` lends idle USDC to the vaults and harvests yield when enough is waiting. Run it on a schedule: the included GitHub workflow `.github/workflows/keeper.yml` calls it every 10 minutes once you add the repository secrets `KEEPER_URL` and `CRON_SECRET`; `vercel.json` also schedules one daily call. Set `KEEPER_PRIVATE_KEY` and `CRON_SECRET` on the host too, and fund the keeper address with a little testnet USDC.

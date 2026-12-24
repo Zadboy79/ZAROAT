@@ -1,4 +1,5 @@
 import { aiStatus, chat, sanitizeMessages } from './ai'
+import { keeperStatus, runKeeper } from './keeper'
 import { chartResponse, poolsResponse } from './llama'
 
 const hits = new Map<string, number[]>()
@@ -25,6 +26,14 @@ export async function handleApi(request: Request): Promise<Response | undefined>
   const url = new URL(request.url)
   if (url.pathname === '/api/llama/pools' && request.method === 'GET') return poolsResponse()
   if (url.pathname === '/api/llama/chart' && request.method === 'GET') return chartResponse(url.searchParams.get('id'))
+  if (url.pathname === '/api/keeper/status' && request.method === 'GET') return jsonResponse(await keeperStatus())
+  if (url.pathname === '/api/keeper/run' && (request.method === 'GET' || request.method === 'POST')) {
+    // Only a caller holding CRON_SECRET may trigger a pass. Without a secret configured, nobody can.
+    const secret = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.CRON_SECRET
+    if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) return jsonResponse({ error: 'Unauthorized' }, 401)
+    const result = await runKeeper()
+    return jsonResponse(result, result.status === 'error' || result.status === 'unfunded' ? 502 : 200)
+  }
   if (url.pathname === '/api/ai/status' && request.method === 'GET') return jsonResponse(aiStatus())
   if (url.pathname === '/api/ai/chat' && request.method === 'POST') {
     if (aiStatus().mode !== 'llm') return jsonResponse({ error: 'No AI provider is configured' }, 503)

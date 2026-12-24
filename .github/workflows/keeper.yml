@@ -1,0 +1,28 @@
+# Calls the pool keeper every 10 minutes so idle USDC is lent out and vault yield is harvested.
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   KEEPER_URL   the site address, for example https://your-app.vercel.app
+#   CRON_SECRET  the same value as the CRON_SECRET environment variable on the host
+name: Pool keeper
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  keeper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      KEEPER_URL: ${{ secrets.KEEPER_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Run one keeper pass
+        if: ${{ env.KEEPER_URL != '' && env.CRON_SECRET != '' }}
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 90 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "${KEEPER_URL%/}/api/keeper/run"
+      - name: Not configured
+        if: ${{ env.KEEPER_URL == '' || env.CRON_SECRET == '' }}
+        run: echo "Set the KEEPER_URL and CRON_SECRET repository secrets to enable the keeper."

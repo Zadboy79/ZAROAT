@@ -113,3 +113,16 @@ describe('AI proxy', () => {
     expect(sanitizeMessages([{ role: 'tool', content: 'x'.repeat(50_000) }])[0].content.length).toBeLessThanOrEqual(12_000)
   })
 })
+
+describe('pool keeper', () => {
+  test('is disabled without a valid key and never reveals one', async () => {
+    const { keeperIdentity, runKeeper } = await import('../src/server/keeper')
+    expect(keeperIdentity({}).enabled).toBe(false)
+    expect(keeperIdentity({ KEEPER_PRIVATE_KEY: 'nope', VITE_ARC_POOL_ADDRESS: '0x0000000000000000000000000000000000000001' }).enabled).toBe(false)
+    const result = await runKeeper({})
+    expect(result.status).toBe('disabled')
+    const ok = keeperIdentity({ KEEPER_PRIVATE_KEY: `0x${'11'.repeat(32)}`, VITE_ARC_POOL_ADDRESS: '0x0000000000000000000000000000000000000001' })
+    expect(ok.enabled).toBe(true)
+    expect(JSON.stringify(ok)).not.toContain('1111111111')
+  })
+})
